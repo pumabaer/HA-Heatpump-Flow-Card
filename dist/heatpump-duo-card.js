@@ -29,7 +29,16 @@ const PRESET = {
   outside: "sensor.boiler_outside_temperature",
   air_inlet: "sensor.boiler_air_inlet_temperature_tl2",
   aux_heater: "sensor.boiler_aux_heater_level",
+  // Kältekreis (optional, erscheint nur wenn vorhanden)
+  tr1: "sensor.boiler_compressor_temperature_tr1",
+  tr3: "sensor.boiler_refrigerant_temperature_liquid_side_condenser_output_tr3",
+  tr4: "sensor.boiler_evaporator_inlet_temperature_tr4",
+  tr5: "sensor.boiler_compressor_inlet_temperature_tr5",
+  tr6: "sensor.boiler_compressor_outlet_temperature_tr6",
+  ph1: "sensor.boiler_high_pressure_side_temperature_ph1",
+  ta4: "sensor.boiler_drain_pan_temp_ta4",
 };
+const REF_KEYS = ["tr1", "tr3", "tr4", "tr5", "tr6", "ph1", "ta4"];
 
 const MODES = {
   heating: { t: "Heizen", bg: "rgba(249,115,22,.18)", fg: "#fb923c" },
@@ -50,6 +59,8 @@ function scale(stops, f) {
 }
 const WARM = [[0, [250, 204, 21]], [0.35, [251, 146, 60]], [0.7, [239, 68, 68]], [1, [190, 18, 60]]];
 const COLD = [[0, [99, 102, 241]], [1, [56, 189, 248]]];
+const ICE = [[0, [79, 70, 229]], [1, [125, 211, 252]]];
+const icy = (t) => (t == null || isNaN(t) ? "#6b7280" : scale(ICE, Math.max(0, Math.min(1, (t + 25) / 40))));
 const warm = (t) => (t == null || isNaN(t) ? "#6b7280" : scale(WARM, Math.max(0, Math.min(1, (t - 25) / 35))));
 const cold = (t) => (t == null || isNaN(t) ? "#6b7280" : scale(COLD, Math.max(0, Math.min(1, (t - 20) / 25))));
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -205,6 +216,45 @@ function schematic(keys) {
   </svg>`;
 }
 
+/* Kältekreis: Verdichter → Verflüssiger → Expansionsventil → Verdampfer → Verdichter */
+function refrigerant() {
+  return `<svg viewBox="0 0 480 152" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="rsh" x="-10%" y="-30%" width="120%" height="170%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-opacity=".3"/></filter>
+    <linearGradient id="condG" x1="0" y1="0" x2="1" y2="0"><stop id="condA" offset="0" stop-color="#ef4444"/><stop id="condB" offset="1" stop-color="#fb923c"/></linearGradient>
+    <linearGradient id="evapG" x1="1" y1="0" x2="0" y2="0"><stop id="evapA" offset="0" stop-color="#6366f1"/><stop id="evapB" offset="1" stop-color="#38bdf8"/></linearGradient>
+  </defs>
+  <text x="14" y="14" class="rk-title">KÄLTEKREIS</text>
+  <g class="ref">
+    ${pipe("r_dis", "M52,67 L52,42 L186,42")}
+    ${pipe("r_liq", "M294,42 L428,42 L428,70")}
+    ${pipe("r_mix", "M428,90 L428,122 L294,122")}
+    ${pipe("r_suc", "M186,122 L52,122 L52,93")}
+  </g>
+  <g filter="url(#rsh)"><rect x="186" y="30" width="108" height="24" rx="7" fill="url(#condG)" class="hx"/></g>
+  <path d="M192,42 ${"l3,-5 l6,10 l3,-5 ".repeat(8)}" class="hx-coil"/>
+  <text x="240" y="45.5" text-anchor="middle" class="hx-t" id="r-ph1"></text>
+  <text x="240" y="23" text-anchor="middle" class="c-lbl">Verflüssiger</text>
+  <g filter="url(#rsh)"><rect x="186" y="110" width="108" height="24" rx="7" fill="url(#evapG)" class="hx"/></g>
+  <path d="M192,122 ${"l3,-5 l6,10 l3,-5 ".repeat(8)}" class="hx-coil"/>
+  <text x="240" y="125.5" text-anchor="middle" class="hx-t" id="r-pl1"></text>
+  <text x="240" y="146" text-anchor="middle" class="c-lbl">Verdampfer</text>
+  <g id="r-comp" class="rcomp" transform="translate(52,80)"><circle r="13" class="pu-bg"/><circle r="9" class="pu-ring"/><g class="rc-rot"><path d="M0,-7 L6,3.6 L-6,3.6 Z" class="pu-tri"/></g></g>
+  <text x="74" y="77" class="rk-n">Verdichter</text>
+  <text x="74" y="89" class="rk-v" id="r-tr1"></text>
+  <g transform="translate(428,80)"><path d="M-7,-10 L7,-10 L-7,10 L7,10 Z" class="exv"/></g>
+  <text x="414" y="77" text-anchor="end" class="rk-n">Exp.-Ventil</text>
+  <text x="414" y="89" text-anchor="end" class="rk-v" id="r-dp"></text>
+  <text x="240" y="77" text-anchor="middle" class="rk-v" id="r-sh"></text>
+  <text x="240" y="89" text-anchor="middle" class="rk-v" id="r-sc"></text>
+  <text x="240" y="101" text-anchor="middle" class="rk-s" id="r-ta4"></text>
+  ${sensor("r-tr6", 120, 42, "t", "HEISSGAS TR6")}
+  ${sensor("r-tr3", 360, 42, "t", "FLÜSSIG TR3")}
+  ${sensor("r-tr4", 360, 122, "b", "EINTRITT TR4")}
+  ${sensor("r-tr5", 120, 122, "b", "SAUGGAS TR5")}
+  </svg>`;
+}
+
 const CSS = `
 :host{--hp-idu-top:rgba(148,163,184,.16);--hp-idu-bot:rgba(148,163,184,.07)}
 ha-card{overflow:hidden;padding:14px 14px 12px;color:var(--primary-text-color)}
@@ -232,6 +282,22 @@ text{font-family:var(--primary-font-family,Roboto,sans-serif)}
 .pipe.rev .pf{animation-direction:reverse}
 .pipe.off .pt{opacity:.3}.pipe.off .pg{opacity:.4}
 @keyframes fl{to{stroke-dashoffset:-27}}
+#rk{cursor:pointer;margin-top:4px;border-top:1px solid var(--divider-color,rgba(127,127,127,.2));padding-top:6px}
+#rk>svg{width:100%;height:auto;display:block}
+.ref .ps{stroke-width:7}.ref .pt{stroke-width:5}.ref .pg{stroke-width:1}.ref .pf{stroke-width:2;stroke-dasharray:1.2 9}
+#rk .pipe.on .pf{animation-duration:var(--rd,1.4s)}
+.hx{stroke:rgba(255,255,255,.25);stroke-width:1;transition:opacity .6s}
+#rk.stop .hx{opacity:.4}
+.hx-coil{fill:none;stroke:rgba(255,255,255,.16);stroke-width:1.1;stroke-linejoin:round}
+.hx-t{font-size:9px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.3);stroke-width:2.4px}
+.rk-title{font-size:7px;font-weight:700;letter-spacing:1.4px;fill:var(--secondary-text-color);opacity:.85}
+.rk-n{font-size:8px;font-weight:700;fill:var(--primary-text-color)}
+.rk-v{font-size:7.6px;font-weight:600;fill:var(--secondary-text-color)}
+.rk-s{font-size:7px;fill:var(--secondary-text-color);opacity:.85}
+.exv{fill:#334155;stroke:#94a3b8;stroke-width:1.2;stroke-linejoin:round}
+.rc-rot{transform-box:fill-box;transform-origin:center}
+.rcomp.on .pu-bg{stroke:#22c55e}.rcomp.on .pu-tri{fill:#22c55e}
+.rcomp.on .rc-rot{animation:spin var(--rd,1.4s) linear infinite}
 .wall{stroke:rgba(148,163,184,.45);stroke-width:1.4;stroke-dasharray:4 5}
 .wall-t{font-size:6.5px;font-weight:600;fill:var(--secondary-text-color);letter-spacing:1.2px;opacity:.8}
 .odu-body{stroke:#a8a29e;stroke-width:1}
@@ -357,6 +423,7 @@ class HeatpumpDuoCard extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const e = this._c.entities;
     this._src = SOURCES.map((s) => s[0]).filter((k) => e[k]);
+    this._ref = this._c.refrigerant !== false && REF_KEYS.filter((k) => this._s(k)).length >= 2;
     const chip = (id, icon, label, color) => `<div class="chip" data-k="${id}" style="--ic:${color}"><div class="v"><svg viewBox="0 0 24 24">${CHIP_ICON[icon]}</svg><span id="c-${id}">–</span></div><div class="k">${label}</div></div>`;
     const tiles = this._c.tiles || [];
     this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card>
@@ -368,10 +435,12 @@ class HeatpumpDuoCard extends HTMLElement {
         ${chip("outside", "outside", "Außen", "#38bdf8")}
       </div>
       <div id="sc">${schematic(this._src)}</div>
+      ${this._ref ? `<div id="rk">${refrigerant()}</div>` : ""}
       ${tiles.length ? `<div class="tiles">${tiles.map((t, i) => `<div class="chip" data-t="${i}"><div class="v" id="t${i}">–</div><div class="k">${esc(t.name ?? t.entity)}</div></div>`).join("")}</div>` : ""}
     </ha-card>`;
     const root = this.shadowRoot;
     root.getElementById("sc").addEventListener("click", () => this._more(e.status));
+    root.getElementById("rk")?.addEventListener("click", () => this._more(e.tr6 || e.compressor));
     root.querySelectorAll(".chip[data-k]").forEach((el) => el.addEventListener("click", () => this._more(e[el.dataset.k === "cop" ? "power" : el.dataset.k])));
     root.querySelectorAll(".chip[data-t]").forEach((el) => el.addEventListener("click", () => this._more(tiles[+el.dataset.t].entity)));
     this._b = true;
@@ -472,6 +541,26 @@ class HeatpumpDuoCard extends HTMLElement {
     txt("c-heat_output", this._W(heat));
     txt("c-cop", cop ? this._d(cop, 1) : "–");
     txt("c-outside", this._T(this._n("outside")));
+
+    if (this._ref) {
+      const r = (k) => this._n(k);
+      const [tr1, tr3, tr4, tr5, tr6, ph1, ta4] = REF_KEYS.map(r), pl1 = r("evap");
+      const RP = (id, c) => { const g = $(id); g.style.setProperty("--c", c); g.classList.toggle("on", run); g.classList.toggle("off", !run); };
+      RP("r_dis", warm(tr6)); RP("r_liq", warm(tr3)); RP("r_mix", icy(tr4)); RP("r_suc", icy(tr5));
+      $("rk").style.setProperty("--rd", run && comp ? `${Math.max(0.5, 2.4 - comp / 40).toFixed(2)}s` : "1.4s");
+      $("r-comp").classList.toggle("on", run);
+      $("rk").classList.toggle("stop", !run);
+      $("condA").setAttribute("stop-color", warm(tr6 ?? ph1)); $("condB").setAttribute("stop-color", warm(tr3 ?? ph1));
+      $("evapA").setAttribute("stop-color", icy(tr4 ?? pl1)); $("evapB").setAttribute("stop-color", icy(tr5 ?? pl1));
+      txt("r-tr6", this._T(tr6)); txt("r-tr3", this._T(tr3)); txt("r-tr4", this._T(tr4)); txt("r-tr5", this._T(tr5));
+      txt("r-ph1", ph1 != null ? `PH1 ${this._T(ph1)}` : "");
+      txt("r-pl1", pl1 != null ? `PL1 ${this._T(pl1)}` : "");
+      txt("r-tr1", [tr1 != null ? `TR1 ${this._T(tr1)}` : "", comp != null ? `${Math.round(comp)} %` : ""].filter(Boolean).join(" · "));
+      txt("r-dp", run && ph1 != null && pl1 != null ? `Hub ${this._d(ph1 - pl1, 1)} K` : "");
+      txt("r-sh", !run ? "Verdichter aus" : tr5 != null && pl1 != null ? `Überhitzung ${this._d(tr5 - pl1, 1)} K` : "");
+      txt("r-sc", run && ph1 != null && tr3 != null ? `Unterkühlung ${this._d(ph1 - tr3, 1)} K` : "");
+      txt("r-ta4", ta4 != null ? `Kondensatwanne TA4 ${this._T(ta4)}` : "");
+    }
 
     const consuming = (power ?? (run ? 1000 : 0)) > 50;
     this._src.forEach((k) => {

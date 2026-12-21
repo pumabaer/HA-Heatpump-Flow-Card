@@ -66,6 +66,7 @@ tiles:
 | `buffer_volume` | Puffergröße in Litern für die Beschriftung (optional) |
 | `entities` | Entitäten, siehe unten – nur Abweichungen vom EMS-ESP-Standard angeben |
 | `tiles` | Kacheln unter dem Schema: `entity`, `name`, `unit`, `decimals` |
+| `refrigerant` | `false` blendet den Kältekreis aus (Standard: anzeigen, wenn die Fühler vorhanden sind) |
 
 PV, Akku und Netz erscheinen nur, wenn die jeweilige Entität eingetragen ist.
 
@@ -76,6 +77,15 @@ Dann bekommt die Außeneinheit eine Eis-Skala neben dem Lüfter, der Lüfter bes
 Ab 85 % pulsiert die Skala – die nächste Abtauung steht an.
 
 ![Vereisung 20 %, 47 %, 91 % und Abtauen](images/icing.png)
+
+### Kältekreis (optional)
+
+Liefert die Wärmepumpe Fühler aus dem Kältekreis (bei EMS-ESP z. B. TR1–TR6, PH1, PL1), erscheint unter dem Hydraulikschema ein eigener Kältekreis:
+Verdichter → Heißgas (TR6) → Verflüssiger (PH1) → flüssig (TR3) → Expansionsventil → Eintritt Verdampfer (TR4) → Verdampfer (PL1) → Sauggas (TR5) → Verdichter.
+In der Mitte stehen Überhitzung (TR5 − PL1), Unterkühlung (PH1 − TR3) und die Kondensatwanne (TA4), am Expansionsventil der Temperaturhub (PH1 − PL1).
+Der Kältekreis erscheint, sobald mindestens zwei dieser Fühler vorhanden sind; mit `refrigerant: false` lässt er sich abschalten.
+
+![Kältekreis](images/refrigerant.png)
 
 ### Entitäten
 
@@ -95,6 +105,9 @@ Ab 85 % pulsiert die Skala – die nächste Abtauung steht an.
 | `room_temp` / `room_target` | Raumtemperatur / Soll | `sensor.thermostat_hc1_current_room_temperature` / `number.thermostat_hc1_selected_room_temperature` |
 | `outside` / `air_inlet` | Außentemperatur / Luft-Eintritt | `sensor.boiler_outside_temperature` / `sensor.boiler_air_inlet_temperature_tl2` |
 | `aux_heater` | Heizstab % | `sensor.boiler_aux_heater_level` |
+| `tr6` / `tr3` | Heißgas nach Verdichter / Kältemittel flüssig nach Verflüssiger | `sensor.boiler_compressor_outlet_temperature_tr6` / `sensor.boiler_refrigerant_temperature_liquid_side_condenser_output_tr3` |
+| `tr4` / `tr5` | Eintritt Verdampfer / Sauggas vor Verdichter | `sensor.boiler_evaporator_inlet_temperature_tr4` / `sensor.boiler_compressor_inlet_temperature_tr5` |
+| `tr1` / `ph1` / `ta4` | Verdichtertemperatur / Hochdruck (Sättigung) / Kondensatwanne | `sensor.boiler_compressor_temperature_tr1` / `sensor.boiler_high_pressure_side_temperature_ph1` / `sensor.boiler_drain_pan_temp_ta4` |
 | `icing` | Vereisungsgrad der Außeneinheit in % (0–100, optional) | – |
 | `pv` / `battery` / `grid` | Leistungen der Stromquellen | – |
 
