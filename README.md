@@ -24,8 +24,8 @@ Also in light mode:
 
 ### What the card shows
 
-- **Outdoor unit** with fan (spins faster the harder the compressor modulates), compressor in %, evaporator/TC3, air inlet and live COP.
-- **Connecting pipes** outdoor ↔ indoor with **TC1 (flow)** and **TC0 (return)**.
+- **Outdoor unit** with fan (spins faster the harder the compressor modulates), compressor in %, evaporator, air inlet and live COP.
+- **Connecting pipes** outdoor ↔ indoor with **TC3 (flow from the outdoor unit)** and **TC0 (return)**; **TC1** sits after the electric heater, right before VW1.
 - **Indoor unit** with electric heater (glows when running), diverter valve **VW1**, **buffer tank** with T0, primary pump **PC0** and heating circuit pump **PC1**.
 - **Hot water tank** with temperature and target; with an optional second sensor at the bottom, additionally a gradient between both values. The coil glows while charging.
 - **Heating circuit** with flow/return, radiator warm at the top, cold at the bottom, warm air above it; room temperature, room and flow target.
@@ -110,7 +110,7 @@ The refrigerant circuit appears as soon as at least two of these sensors exist; 
 | `valve_dhw` | Diverter valve VW1 on hot water | `binary_sensor.boiler_dhw_3_way_valve_active` |
 | `tc1` / `tc0` | Flow after the electric heater (indoor unit) / return to the outdoor unit | `sensor.boiler_heat_carrier_forward_tc1` / `sensor.boiler_heat_carrier_return_tc0` |
 | `tc3` / `evap` | Flow from the outdoor unit (condenser) / evaporator | `sensor.boiler_condenser_temperature_tc3` / `sensor.boiler_low_pressure_side_temperature_pl1` |
-| `t0` | Flow at buffer / low loss header | `sensor.boiler_current_flow_temperature` |
+| `t0` | Buffer outlet (top of the buffer, towards PC1) | `sensor.boiler_current_flow_temperature` |
 | `hc_flow` / `hc_return` / `hc_target` | Heating circuit flow/return (pipe-mounted sensor, optional), flow target | `sensor.boiler_current_flow_temperature` / – / `number.boiler_selected_flow_temperature` |
 | `dhw_temp` / `dhw_temp_bottom` / `dhw_target` | Tank (top) / tank bottom (optional) / target | `sensor.boiler_dhw_current_intern_temperature` / – / `number.boiler_dhw_selected_temperature` |
 | `room_temp` / `room_target` | Room temperature / target | `sensor.thermostat_hc1_current_room_temperature` / `number.thermostat_hc1_selected_room_temperature` |
@@ -151,8 +151,8 @@ Auch im hellen Design:
 
 ### Was die Karte zeigt
 
-- **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in %, Verdampfer/TC3, Luft-Eintritt und COP live.
-- **Verbindungsleitungen** außen ↔ innen mit **TC1 (Vorlauf)** und **TC0 (Rücklauf)**.
+- **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in %, Verdampfer, Luft-Eintritt und COP live.
+- **Verbindungsleitungen** außen ↔ innen mit **TC3 (Vorlauf von der Außeneinheit)** und **TC0 (Rücklauf)**; **TC1** sitzt hinter dem Heizstab, direkt vor VW1.
 - **Inneneinheit** mit Heizstab (glüht, wenn er läuft), Umschaltventil **VW1**, **Pufferspeicher** mit T0, Primärpumpe **PC0** und Heizkreispumpe **PC1**.
 - **Warmwasserspeicher** mit Temperatur und Soll; mit optionalem zweiten Fühler unten zusätzlich ein Farbverlauf zwischen beiden Werten. Beim Laden glüht die Wendel.
 - **Heizkreis** mit Vor-/Rücklauf, Heizkörper oben warm, unten kalt, warme Luft darüber; Raumtemperatur, Raum- und Vorlauf-Soll.
@@ -237,7 +237,7 @@ Der Kältekreis erscheint, sobald mindestens zwei dieser Fühler vorhanden sind;
 | `valve_dhw` | Umschaltventil VW1 auf Warmwasser | `binary_sensor.boiler_dhw_3_way_valve_active` |
 | `tc1` / `tc0` | Vorlauf nach Heizstab (Inneneinheit) / Rücklauf zur Außeneinheit | `sensor.boiler_heat_carrier_forward_tc1` / `sensor.boiler_heat_carrier_return_tc0` |
 | `tc3` / `evap` | Vorlauf von der Außeneinheit (Verflüssiger) / Verdampfer | `sensor.boiler_condenser_temperature_tc3` / `sensor.boiler_low_pressure_side_temperature_pl1` |
-| `t0` | Vorlauf an Puffer / hydraulischer Weiche | `sensor.boiler_current_flow_temperature` |
+| `t0` | Pufferausgang (oben am Puffer, Richtung PC1) | `sensor.boiler_current_flow_temperature` |
 | `hc_flow` / `hc_return` / `hc_target` | Heizkreis Vor-/Rücklauf (Anlegefühler am Rohr, optional), Vorlauf-Soll | `sensor.boiler_current_flow_temperature` / – / `number.boiler_selected_flow_temperature` |
 | `dhw_temp` / `dhw_temp_bottom` / `dhw_target` | Speicher (oben) / Speicher unten (optional) / Soll | `sensor.boiler_dhw_current_intern_temperature` / – / `number.boiler_dhw_selected_temperature` |
 | `room_temp` / `room_target` | Raumtemperatur / Soll | `sensor.thermostat_hc1_current_room_temperature` / `number.thermostat_hc1_selected_room_temperature` |
