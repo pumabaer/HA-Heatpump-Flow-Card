@@ -4,16 +4,17 @@
  * MIT License
  */
 const CARD_VERSION = "2026.12.0";
-const TAG2 = "heatpump-duo-card";
+const TAG = "heatpump-duo-card";
 
-const PRESET2 = {
+/* Standard-Entitätsnamen von EMS-ESP (Buderus/Bosch/Nefit …) – jede lässt sich in der Konfiguration überschreiben */
+const PRESET = {
   status: "sensor.boiler_compressor_activity",
   power: "sensor.boiler_compressor_current_power",
   heat_output: "sensor.boiler_compressor_power_output",
   compressor: "sensor.boiler_compressor_speed",
-  pump_primary: "sensor.boiler_circulation_pump_speed",   // PC0
-  pump_hc: "binary_sensor.boiler_pc1",                      // PC1
-  valve_dhw: "binary_sensor.boiler_dhw_3_way_valve_active", // VW1
+  pump_primary: "sensor.boiler_circulation_pump_speed",     // PC0
+  pump_hc: "binary_sensor.boiler_pc1",                       // PC1
+  valve_dhw: "binary_sensor.boiler_dhw_3_way_valve_active",  // VW1
   tc1: "sensor.boiler_heat_carrier_forward_tc1",
   tc0: "sensor.boiler_heat_carrier_return_tc0",
   tc3: "sensor.boiler_condenser_temperature_tc3",
@@ -32,255 +33,325 @@ const PRESET2 = {
   aux_heater: "sensor.boiler_aux_heater_level",
 };
 
-const T2 = { heating: "Heizen", dhw: "Warmwasser", defrost: "Abtauen", idle: "Bereit", cooling: "Kühlen" };
+const MODES = {
+  heating: { t: "Heizen", bg: "rgba(249,115,22,.18)", fg: "#fb923c" },
+  dhw: { t: "Warmwasser", bg: "rgba(239,68,68,.18)", fg: "#f87171" },
+  defrost: { t: "Abtauen", bg: "rgba(14,165,233,.18)", fg: "#38bdf8" },
+  cooling: { t: "Kühlen", bg: "rgba(59,130,246,.18)", fg: "#60a5fa" },
+  idle: { t: "Bereit", bg: "rgba(127,127,127,.16)", fg: "var(--secondary-text-color)" },
+};
 
-function warm(t) {
-  if (t == null || isNaN(t)) return "#6b7280";
-  const f = Math.max(0, Math.min(1, (t - 25) / 35));
-  const S = [[0, [250, 204, 21]], [0.35, [251, 146, 60]], [0.7, [239, 68, 68]], [1, [190, 18, 60]]];
-  for (let i = 1; i < S.length; i++) if (f <= S[i][0]) {
-    const k = (f - S[i - 1][0]) / (S[i][0] - S[i - 1][0]);
-    return `rgb(${S[i - 1][1].map((v, j) => Math.round(v + (S[i][1][j] - v) * k)).join(",")})`;
+/* Farbskalen: Vorlauf warm (25–60 °C), Rücklauf kalt (20–45 °C) */
+const lerp = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k));
+function scale(stops, f) {
+  for (let i = 1; i < stops.length; i++) if (f <= stops[i][0]) {
+    const k = (f - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]);
+    return `rgb(${lerp(stops[i - 1][1], stops[i][1], k).join(",")})`;
   }
-  return "rgb(190,18,60)";
+  return `rgb(${stops[stops.length - 1][1].join(",")})`;
 }
-function cold(t) {
-  if (t == null || isNaN(t)) return "#6b7280";
-  const f = Math.max(0, Math.min(1, (t - 20) / 25));
-  const a = [99, 102, 241], b = [56, 189, 248];
-  return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(",")})`;
+const WARM = [[0, [250, 204, 21]], [0.35, [251, 146, 60]], [0.7, [239, 68, 68]], [1, [190, 18, 60]]];
+const COLD = [[0, [99, 102, 241]], [1, [56, 189, 248]]];
+const warm = (t) => (t == null || isNaN(t) ? "#6b7280" : scale(WARM, Math.max(0, Math.min(1, (t - 25) / 35))));
+const cold = (t) => (t == null || isNaN(t) ? "#6b7280" : scale(COLD, Math.max(0, Math.min(1, (t - 20) / 25))));
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- SVG-Bausteine ---------- */
+const pipe = (id, d) => `<g class="pipe off" id="${id}"><path class="ps" d="${d}"/><path class="pt" d="${d}"/><path class="pg" d="${d}"/><path class="pf" d="${d}"/></g>`;
+/* Fühler: Punkt auf dem Rohr, Wert und Name daneben (t = oben, b = unten, l = links) */
+function sensor(id, x, y, side, name) {
+  const pos = { t: [0, -9, "middle", 0, -19], b: [0, 16, "middle", 0, 25], l: [-8, 3.5, "end", -8, -7] }[side];
+  return `<g class="sens" transform="translate(${x},${y})"><circle r="4" class="s-dot"/>
+    <text class="s-val" id="${id}" x="${pos[0]}" y="${pos[1]}" text-anchor="${pos[2]}"></text>
+    ${name ? `<text class="s-name" x="${pos[3]}" y="${pos[4]}" text-anchor="${pos[2]}">${name}</text>` : ""}</g>`;
+}
+const pump = (id, x, y, lbl, ly) => `<g class="pump" id="${id}" transform="translate(${x},${y})">
+  <circle r="9" class="pu-bg"/><circle r="6.2" class="pu-ring"/><g class="pu-rot"><path d="M0,-4.6 L4,2.4 L-4,2.4 Z" class="pu-tri"/></g>
+  <text y="${ly}" class="c-lbl" text-anchor="middle">${lbl}</text></g>`;
+
+const ICON = {
+  pv: `<circle r="3.6"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="0" y1="-5.8" x2="0" y2="-7.6" transform="rotate(${a})"/>`).join("")}`,
+  battery: `<rect x="-3.8" y="-5.6" width="7.6" height="11.4" rx="1.4"/><rect x="-1.5" y="-7.4" width="3" height="1.8" class="fill"/><rect x="-2" y="-1" width="4" height="4.6" class="fill lvl"/>`,
+  grid: `<path d="M-5,7 L-1.6,-7 L1.6,-7 L5,7 M-6,-3 L6,-3 M-3.6,2 L3.6,2"/>`,
+};
+const SOURCES = [["pv", "PV"], ["battery", "Akku"], ["grid", "Netz"]];
+
+/* Kleine Symbole für die Kopf-Chips (24×24) */
+const CHIP_ICON = {
+  power: `<path d="M13.5 2 5 13.2h6l-1.2 8.8L19 10.6h-6.2z"/>`,
+  heat: `<path d="M12 2.5c.8 3.6 5.5 5.7 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.4 2.6-5.6.1 1.9 1 3 2 3.2C10.8 8 10.6 5.2 12 2.5z"/>`,
+  cop: `<path d="M4 17a8 8 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="m12 17 4.2-5.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.9"/>`,
+  outside: `<path d="M10 4.2a2 2 0 0 1 4 0v9.6a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="16.9" r="2"/><path d="M12 9v7" stroke="currentColor" stroke-width="2"/>`,
+};
+
+function energySvg(keys) {
+  if (!keys.length) return "";
+  const xs = keys.map((_, i) => 16 + i * 58);
+  const busL = Math.min(xs[0], 82), busR = Math.max(xs[xs.length - 1], 82);
+  return `<g class="energy">
+    <path class="e-line" d="M${busL},70 L${busR},70 M82,70 L82,96 ${xs.map((x) => `M${x},34 L${x},70`).join(" ")}"/>
+    ${keys.map((k, i) => `<path class="e-flow" id="f-${k}" d="M${xs[i]},34 L${xs[i]},70 L82,70 L82,96"/>`).join("")}
+    ${keys.map((k, i) => `<g class="src" id="src-${k}" transform="translate(${xs[i]},22)"><circle r="11.5" class="src-bg"/><g class="ico">${ICON[k]}</g>
+      <text x="16" y="-2" class="src-lbl">${SOURCES.find((s) => s[0] === k)[1]}</text><text x="16" y="8.5" class="src-val" id="v-${k}">–</text></g>`).join("")}
+  </g>`;
 }
 
-/* Rohr: Schatten, Rohr, Glanz, fließende Punkte */
-const pipe = (id, d) => `<g class="pipe" id="${id}"><path class="ps" d="${d}"/><path class="pt" d="${d}"/><path class="pg" d="${d}"/><path class="pf" d="${d}"/></g>`;
-/* Fühler-Markierung mit Wert */
-const sensor = (id, x, y, side, name) => `<g class="sens" transform="translate(${x},${y})">
-  <circle r="4.2" class="s-dot"/>
-  <text class="s-val" id="${id}" x="${side === "r" ? -8 : 0}" y="${side === "b" ? 17 : side === "r" ? 3.5 : -9}" text-anchor="${side === "r" ? "end" : "middle"}"></text>
-  ${name ? `<text class="s-name" x="0" y="${side === "b" ? 26 : -19}" text-anchor="middle">${name}</text>` : ""}
-</g>`;
-const pumpIcon = (id, x, y, lbl, up) => `<g class="pump" id="${id}" transform="translate(${x},${y})"><circle r="8.5" class="pu-bg"/><g class="pu-rot"><path d="M0,-5.5 L4.8,2.8 L-4.8,2.8 Z" class="pu-tri"/></g><text y="${up ? -13 : 20}" class="c-lbl" text-anchor="middle">${lbl}</text></g>`;
-
-function svg2() {
-  return `<svg viewBox="0 0 440 330" xmlns="http://www.w3.org/2000/svg">
+function schematic(keys) {
+  return `<svg viewBox="0 0 480 340" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bufG" x1="0" y1="0" x2="0" y2="1"><stop id="bufTop" offset="0" stop-color="#f97316"/><stop id="bufBot" offset="1" stop-color="#3b82f6"/></linearGradient>
-    <linearGradient id="dhwG" x1="0" y1="0" x2="0" y2="1"><stop id="dhwTop" offset="0" stop-color="#ef4444"/><stop id="dhwBot" offset="1" stop-color="#f59e0b"/></linearGradient>
-    <linearGradient id="radG" x1="0" y1="0" x2="0" y2="1"><stop id="radA" offset="0" stop-color="#f97316"/><stop id="radB" offset="1" stop-color="#3b82f6"/></linearGradient>
-    <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff" stop-opacity=".28"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
-    <filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bufG" x1="0" y1="0" x2="0" y2="1"><stop id="bufTop" offset=".08" stop-color="#f97316"/><stop id="bufBot" offset=".95" stop-color="#3b82f6"/></linearGradient>
+    <linearGradient id="dhwG" x1="0" y1="0" x2="0" y2="1"><stop id="dhwTop" offset=".1" stop-color="#ef4444"/><stop id="dhwBot" offset=".95" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="radG" x1="0" y1="0" x2="0" y2="1"><stop id="radA" offset=".05" stop-color="#f97316"/><stop id="radB" offset=".95" stop-color="#3b82f6"/></linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".18" stop-color="#fff" stop-opacity=".3"/><stop offset=".34" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+    <linearGradient id="oduG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5f5f4"/><stop offset="1" stop-color="#d6d3d1"/></linearGradient>
+    <linearGradient id="iduG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hp-idu-top)"/><stop offset="1" stop-color="var(--hp-idu-bot)"/></linearGradient>
+    <radialGradient id="fanG"><stop offset=".55" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></radialGradient>
+    <radialGradient id="glowG"><stop offset="0" stop-color="#fb923c" stop-opacity=".55"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></radialGradient>
+    <filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity=".28"/></filter>
+    <clipPath id="tankClip"><rect x="392" y="14" width="76" height="136" rx="11"/></clipPath>
   </defs>
 
-  <!-- Strom -->
-  <g class="energy">
-    <g class="src" id="src-pv" transform="translate(22,22)"><circle r="12" class="src-bg"/><g class="ico"><circle r="4"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="-6.5" x2="0" y2="-8.5" transform="rotate(${a})"/>`).join("")}</g><text x="17" y="-1" class="src-lbl">PV</text><text x="17" y="9" class="src-val" id="v-pv"></text></g>
-    <g class="src" id="src-bat" transform="translate(22,58)"><circle r="12" class="src-bg"/><g class="ico"><rect x="-4" y="-6" width="8" height="12" rx="1.5"/><rect x="-1.6" y="-8" width="3.2" height="2"/></g><text x="17" y="-1" class="src-lbl">Akku</text><text x="17" y="9" class="src-val" id="v-bat"></text></g>
-    <g class="src" id="src-grid" transform="translate(102,22)"><circle r="12" class="src-bg"/><g class="ico"><path d="M-5,7 L0,-7 L5,7 M-6,-2 L6,-2 M-4,3 L4,3"/></g><text x="17" y="-1" class="src-lbl">Netz</text><text x="17" y="9" class="src-val" id="v-grid"></text></g>
-    <path class="e-line" d="M34,22 L90,22 M22,34 L22,46 M22,70 L22,78 L76,78 M102,34 L102,78 L76,78 L76,96"/>
-    <path class="e-flow" d="M102,34 L102,78 L76,78 L76,96"/>
-  </g>
+  ${energySvg(keys)}
 
   <!-- Wand -->
-  <line x1="159" y1="84" x2="159" y2="322" class="wall"/>
-  <text x="155" y="92" class="wall-t" text-anchor="end">außen</text>
-  <text x="163" y="92" class="wall-t">innen</text>
+  <line x1="168" y1="84" x2="168" y2="336" class="wall"/>
+  <text x="164" y="92" class="wall-t" text-anchor="end">AUSSEN</text>
+  <text x="172" y="92" class="wall-t">INNEN</text>
 
-  <!-- Inneneinheit (Gehäuse unter den Rohren) -->
-  <rect x="176" y="98" width="118" height="200" rx="10" class="idu-body"/>
-  <text x="235" y="114" text-anchor="middle" class="u-title i-title">Inneneinheit</text>
+  <!-- Inneneinheit (Gehäuse liegt unter den Rohren) -->
+  <rect x="184" y="98" width="140" height="218" rx="12" fill="url(#iduG)" class="idu-body" filter="url(#sh)"/>
+  <rect x="244" y="102" width="20" height="3" rx="1.5" class="idu-led"/>
+  <text x="254" y="116" text-anchor="middle" class="u-title i-title">Inneneinheit</text>
 
-  <!-- Rohre -->
-  ${pipe("p_tc0", "M302,250 L144,250")}
-  ${pipe("p_buf_ret", "M244,232 L244,250")}
-  ${pipe("p_dhw_ret", "M342,148 L342,158 L302,158 L302,250")}
-  ${pipe("p_tc1", "M144,136 L236,136")}
-  ${pipe("p_to_buf", "M244,144 L244,160")}
-  ${pipe("p_to_dhw", "M252,136 L268,136 L268,104 L330,104")}
-  ${pipe("p_hc_flow", "M280,180 L344,180 L344,222 L356,222")}
-  ${pipe("p_hc_ret", "M356,292 L322,292 L322,214 L280,214")}
+  <!-- Rohre (in Fließrichtung gezeichnet) -->
+  ${pipe("p_tc0", "M254,306 L152,306")}
+  ${pipe("p_buf_ret", "M254,240 L254,306")}
+  ${pipe("p_dhw_ret", "M452,150 L452,306 L254,306")}
+  ${pipe("p_hc_ret", "M344,272 L316,272 L316,228 L286,228")}
+  ${pipe("p_hc_flow", "M286,178 L334,178 L334,214 L344,214")}
+  ${pipe("p_tc1", "M152,140 L254,140")}
+  ${pipe("p_to_buf", "M254,140 L254,160")}
+  ${pipe("p_to_dhw", "M254,140 L392,140")}
 
   <!-- Außeneinheit -->
   <g class="odu">
-    <rect x="10" y="98" width="134" height="200" rx="10" class="odu-body"/>
-    <rect x="10" y="98" width="134" height="200" rx="10" fill="url(#gloss)" opacity=".5"/>
-    <rect x="10" y="98" width="134" height="6" rx="3" class="odu-stripe"/>
-    <text x="77" y="120" text-anchor="middle" class="u-title">Außeneinheit</text>
-    <circle cx="77" cy="176" r="42" class="grille"/>
-    <g transform="translate(77,176)"><g class="blades">${[0,72,144,216,288].map(a=>`<path d="M0,0 C8,-8 27,-11 33,-3 C23,0 12,3 0,0 Z" transform="rotate(${a})" class="blade"/>`).join("")}<circle r="6" class="hub"/></g></g>
-    ${[-30,-15,0,15,30].map(o=>`<line x1="${77-38}" y1="${176+o}" x2="${77+38}" y2="${176+o}" class="grl"/>`).join("")}
-    <g class="frost"><rect x="10" y="98" width="134" height="200" rx="10" class="frost-b"/><text x="77" y="188" text-anchor="middle" class="snow">❄</text></g>
-    <text x="77" y="244" text-anchor="middle" class="u-sub" id="l-comp"></text>
-    <text x="77" y="257" text-anchor="middle" class="u-sub2" id="l-ref"></text>
-    <text x="77" y="286" text-anchor="middle" class="u-cop" id="l-cop"></text>
-    <text x="77" y="268" text-anchor="middle" class="u-air" id="l-air"></text>
+    <rect x="22" y="314" width="14" height="8" rx="2" class="foot"/><rect x="128" y="314" width="14" height="8" rx="2" class="foot"/>
+    <rect x="12" y="96" width="140" height="220" rx="12" fill="url(#oduG)" class="odu-body" filter="url(#sh)"/>
+    <rect x="12" y="96" width="140" height="220" rx="12" fill="url(#gloss)" opacity=".45"/>
+    <path d="M24,96 h116 a12,12 0 0 1 12,12 v-4 h-140 v4 a12,12 0 0 1 12,-12z" class="odu-stripe"/>
+    <text x="82" y="122" text-anchor="middle" class="u-title">Außeneinheit</text>
+    <circle cx="82" cy="182" r="47" class="grille-ring"/>
+    <circle cx="82" cy="182" r="43" fill="url(#fanG)"/>
+    <g transform="translate(82,182)"><g class="blades">${[0, 72, 144, 216, 288].map((a) => `<path d="M0,0 C7,-9 28,-13 35,-4 C24,0 12,3 0,0 Z" transform="rotate(${a})" class="blade"/>`).join("")}<circle r="6.5" class="hub"/></g></g>
+    ${[-33, -22, -11, 0, 11, 22, 33].map((o) => { const w = Math.sqrt(43 * 43 - o * o); return `<line x1="${(82 - w).toFixed(1)}" y1="${182 + o}" x2="${(82 + w).toFixed(1)}" y2="${182 + o}" class="grl"/>`; }).join("")}
+    <g class="frost"><rect x="12" y="96" width="140" height="220" rx="12" class="frost-b"/>
+      ${[[50, 150, 1], [112, 160, .8], [82, 196, 1.3], [44, 220, .7], [120, 214, .9]].map(([x, y, s]) => `<g transform="translate(${x},${y}) scale(${s})" class="flake">${[0, 60, 120].map((a) => `<line x1="0" y1="-9" x2="0" y2="9" transform="rotate(${a})"/>`).join("")}</g>`).join("")}</g>
+    <text x="82" y="250" text-anchor="middle" class="u-sub" id="l-comp"></text>
+    <text x="82" y="262" text-anchor="middle" class="u-sub2" id="l-ref"></text>
+    <text x="82" y="273" text-anchor="middle" class="u-sub2" id="l-air"></text>
+    <g id="cop-pill" class="cop-pill"><rect x="52" y="282" width="60" height="18" rx="9"/><text x="82" y="294.5" text-anchor="middle" id="l-cop"></text></g>
   </g>
 
   <!-- Inneneinheit: Bauteile -->
-  <g id="aux" transform="translate(196,136)"><path d="M-12,0 l3,-5 l3,10 l3,-10 l3,10 l3,-10 l3,10 l3,-5" class="aux"/><text y="-11" text-anchor="middle" class="c-lbl">Heizstab</text></g>
-  <g id="vw1" transform="translate(244,136)"><circle r="8.5" class="v-body"/><path id="v-ind" d="" class="v-ind"/><text y="-12" text-anchor="middle" class="c-lbl">VW1</text></g>
-  <rect x="208" y="160" width="72" height="72" rx="12" fill="url(#bufG)" class="buf"/>
-  <rect x="208" y="160" width="72" height="72" rx="12" fill="url(#gloss)"/>
-  <text x="244" y="196" text-anchor="middle" class="buf-t" id="l-buf"></text>
-  <text x="244" y="208" text-anchor="middle" class="buf-s">Puffer 120 l</text>
-  ${pumpIcon("pc0", 212, 250, "PC0")}
-  ${pumpIcon("pc1", 322, 180, "PC1", true)}
+  <g id="aux" transform="translate(210,140)"><circle r="14" fill="url(#glowG)" class="aux-glow"/><path d="M-11,0 l2.75,-4.5 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,4.5" class="aux"/><text y="-12" text-anchor="middle" class="c-lbl">Heizstab</text></g>
+  <g id="vw1" transform="translate(254,140)"><circle r="8.5" class="v-body"/><path id="v-ind" d="" class="v-ind"/><circle r="2" class="v-hub"/><text y="-12" text-anchor="middle" class="c-lbl">VW1</text></g>
+  <g filter="url(#sh)"><rect x="222" y="160" width="64" height="80" rx="11" fill="url(#bufG)" class="buf"/></g>
+  <rect x="222" y="160" width="64" height="80" rx="11" fill="url(#gloss)"/>
+  <text x="254" y="200" text-anchor="middle" class="buf-t" id="l-buf"></text>
+  <text x="254" y="213" text-anchor="middle" class="buf-s" id="l-bufname"></text>
+  ${pump("pc0", 212, 306, "PC0", -14)}
+  ${pump("pc1", 304, 178, "PC1", -14)}
 
   <!-- Fühler -->
-  ${sensor("s-tc1", 159, 136, "t", "TC1")}
-  ${sensor("s-tc0", 159, 250, "b", "TC0")}
-  ${sensor("s-t0", 290, 180, "t", "T0")}
-  ${sensor("s-hcf", 344, 204, "r", "")}
-  ${sensor("s-hcr", 340, 292, "b", "")}
+  ${sensor("s-tc1", 168, 140, "t", "TC1")}
+  ${sensor("s-tc0", 168, 306, "b", "TC0")}
+  ${sensor("s-hcf", 334, 196, "l", "")}
+  ${sensor("s-hcr", 316, 252, "l", "")}
 
   <!-- Warmwasserspeicher -->
   <g class="dhw">
-    <rect x="330" y="14" width="84" height="134" rx="12" fill="url(#dhwG)" class="tank"/>
-    <rect x="330" y="14" width="84" height="134" rx="12" fill="url(#gloss)"/>
-    <g class="coil">${[0,1,2,3].map(i=>`<path d="M344,${84+i*11} q28,7 56,-2"/>`).join("")}</g>
-    <g class="bub">${[0,1,2,3,4,5].map(i=>`<circle cx="${348+i*9}" cy="126" r="${1.2+(i%3)*.5}" style="animation-delay:${(i*.5).toFixed(1)}s"/>`).join("")}</g>
-    <text x="372" y="31" text-anchor="middle" class="tank-s">Warmwasser</text>
-    <text x="372" y="52" text-anchor="middle" class="tank-t" id="l-dhw"></text>
-    <text x="372" y="64" text-anchor="middle" class="tank-s" id="l-dhwset"></text>
-    <text x="372" y="141" text-anchor="middle" class="tank-b" id="l-dhwbot"></text>
+    <rect x="392" y="14" width="76" height="136" rx="11" class="tank-glow"/>
+    <g filter="url(#sh)"><rect x="392" y="14" width="76" height="136" rx="11" fill="url(#dhwG)" class="tank"/></g>
+    <rect x="392" y="14" width="76" height="136" rx="11" fill="url(#gloss)"/>
+    <g class="coil">${[0, 1, 2, 3].map((i) => `<path d="M402,${88 + i * 10} q26,6 56,-2"/>`).join("")}</g>
+    <g class="bub" clip-path="url(#tankClip)">${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${404 + i * 10}" cy="132" r="${1.2 + (i % 3) * 0.5}" style="animation-delay:${(i * 0.45).toFixed(2)}s"/>`).join("")}</g>
+    <text x="430" y="31" text-anchor="middle" class="tank-s">Warmwasser</text>
+    <text x="430" y="53" text-anchor="middle" class="tank-t" id="l-dhw"></text>
+    <text x="430" y="66" text-anchor="middle" class="tank-s" id="l-dhwset"></text>
+    <text x="430" y="144" text-anchor="middle" class="tank-b" id="l-dhwbot"></text>
   </g>
 
   <!-- Heizkreis -->
   <g class="hc">
-    <rect x="356" y="212" width="66" height="88" rx="5" fill="url(#radG)" class="rad"/>
-    ${[0,1,2,3,4,5,6,7].map(i=>`<line x1="${363+i*7.4}" y1="217" x2="${363+i*7.4}" y2="295" class="fin"/>`).join("")}
-    <g class="shim">${[0,1,2].map(i=>`<path d="M${368+i*18},208 q4,-6 0,-12 q-4,-6 0,-12" style="animation-delay:${(i*.5).toFixed(1)}s"/>`).join("")}</g>
-    <text x="389" y="314" text-anchor="middle" class="c-lbl2">HK1</text>
+    <g filter="url(#sh)"><rect x="344" y="206" width="60" height="74" rx="5" fill="url(#radG)" class="rad"/></g>
+    ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<line x1="${351 + i * 7.7}" y1="211" x2="${351 + i * 7.7}" y2="275" class="fin"/>`).join("")}
+    <g class="shim">${[0, 1, 2].map((i) => `<path d="M${358 + i * 16},202 q4,-4 0,-8 q-4,-4 0,-8" style="animation-delay:${(i * 0.6).toFixed(1)}s"/>`).join("")}</g>
+    <text x="374" y="294" text-anchor="middle" class="c-lbl2">Heizkreis</text>
   </g>
-  <text x="436" y="168" text-anchor="end" class="room" id="l-room"></text>
-  <text x="436" y="179" text-anchor="end" class="room-s" id="l-roomset"></text>
+  <text x="446" y="169" text-anchor="end" class="room" id="l-room"></text>
+  <text x="446" y="180" text-anchor="end" class="room-s" id="l-roomset"></text>
   </svg>`;
 }
 
-const CSS2 = `
-ha-card{overflow:hidden;padding:12px 12px 10px;color:var(--primary-text-color)}
-.head{display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px}
-.title{font-size:1.15rem;font-weight:600}
-.mode{font-size:.85rem;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--mbg);color:var(--mfg)}
-.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:6px}
-.chip{cursor:pointer;background:var(--secondary-background-color,rgba(127,127,127,.12));border-radius:12px;padding:6px 6px;text-align:center}
-.chip .v{font-size:1rem;font-weight:600}.chip .k{font-size:.7rem;color:var(--secondary-text-color)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-top:4px}
-svg{width:100%;height:auto;display:block}
+const CSS = `
+:host{--hp-idu-top:rgba(148,163,184,.16);--hp-idu-bot:rgba(148,163,184,.07)}
+ha-card{overflow:hidden;padding:14px 14px 12px;color:var(--primary-text-color)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px}
+.title{font-size:1.2rem;font-weight:600;letter-spacing:.1px}
+.mode{display:flex;align-items:center;gap:7px;font-size:.85rem;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--mbg);color:var(--mfg);white-space:nowrap;transition:background .6s,color .6s}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.run .dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:6px}
+.chip{cursor:pointer;background:var(--secondary-background-color,rgba(127,127,127,.12));border-radius:14px;padding:8px 6px 7px;text-align:center;min-width:0;transition:transform .15s,background .3s}
+.chip:hover{transform:translateY(-1px)}
+.chip .v{display:flex;align-items:center;justify-content:center;gap:5px;font-size:1.02rem;font-weight:650;white-space:nowrap}
+.chip .k{font-size:.72rem;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.chip svg{width:16px;height:16px;flex:none;fill:currentColor;color:var(--ic)}
+#sc{cursor:pointer}
+#sc>svg{width:100%;height:auto;display:block}
 text{font-family:var(--primary-font-family,Roboto,sans-serif)}
-.ps{fill:none;stroke:rgba(0,0,0,.28);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
-.pt{fill:none;stroke:var(--c,#6b7280);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;transition:stroke .8s,opacity .5s}
-.pg{fill:none;stroke:rgba(255,255,255,.3);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transform:translateY(-1.6px)}
-.pf{fill:none;stroke:rgba(255,255,255,.9);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1.5 12;opacity:0}
+.ps{fill:none;stroke:rgba(0,0,0,.3);stroke-width:9.5;stroke-linecap:round;stroke-linejoin:round}
+.pt{fill:none;stroke:var(--c,#6b7280);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;transition:stroke .8s,opacity .6s}
+.pg{fill:none;stroke:rgba(255,255,255,.32);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;transform:translateY(-1.7px)}
+.pf{fill:none;stroke:rgba(255,255,255,.92);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1.5 12;opacity:0;transition:opacity .6s}
 .pipe.on .pf{opacity:1;animation:fl var(--fd,1.4s) linear infinite}
 .pipe.rev .pf{animation-direction:reverse}
-.pipe.off .pt{opacity:.35}
+.pipe.off .pt{opacity:.3}.pipe.off .pg{opacity:.4}
 @keyframes fl{to{stroke-dashoffset:-27}}
-.wall{stroke:rgba(148,163,184,.45);stroke-width:1.5;stroke-dasharray:4 5}
-.wall-t{font-size:8px;fill:var(--secondary-text-color);letter-spacing:.5px}
-.odu-body{fill:#e7e5e4;stroke:#a8a29e;stroke-width:1}
+.wall{stroke:rgba(148,163,184,.45);stroke-width:1.4;stroke-dasharray:4 5}
+.wall-t{font-size:6.5px;font-weight:600;fill:var(--secondary-text-color);letter-spacing:1.2px;opacity:.8}
+.odu-body{stroke:#a8a29e;stroke-width:1}
 .odu-stripe{fill:#0ea5e9}
-.idu-body{fill:var(--secondary-background-color,rgba(127,127,127,.14));stroke:rgba(148,163,184,.5);stroke-width:1.2}
-.u-title{font-size:10px;font-weight:700;fill:#44403c}
+.foot{fill:#78716c}
+.idu-body{stroke:rgba(148,163,184,.45);stroke-width:1.1}
+.idu-led{fill:var(--mfg,#22c55e);opacity:.85;transition:fill .6s}
+.u-title{font-size:9.5px;font-weight:700;fill:#44403c;letter-spacing:.2px}
 .i-title{fill:var(--primary-text-color)}
-.grille{fill:#1f2937;stroke:#9ca3af;stroke-width:2}
-.grl{stroke:rgba(148,163,184,.4);stroke-width:.9}
-.blade{fill:#cbd5e1}.hub{fill:#64748b}
-.blades{animation:spin var(--fan,0s) linear infinite}
+.grille-ring{fill:#cbd5e1;stroke:#94a3b8;stroke-width:1.2}
+.grl{stroke:rgba(203,213,225,.32);stroke-width:.9}
+.blade{fill:#e2e8f0;opacity:.92}.hub{fill:#64748b;stroke:#cbd5e1;stroke-width:1}
+.blades{animation:spin var(--fan,0s) linear infinite;transform-box:view-box;transform-origin:0 0}
 .stop .blades{animation-play-state:paused}
 @keyframes spin{to{transform:rotate(360deg)}}
-.u-sub{font-size:8.5px;font-weight:600;fill:#44403c}
-.u-sub2{font-size:7.5px;fill:#78716c}
-.u-cop{font-size:9px;font-weight:700;fill:#16a34a}
-.u-air{font-size:7.5px;fill:#78716c}
-#l-cop{}
-.frost{opacity:0;transition:opacity .8s}
-.frost-b{fill:#e0f2fe;opacity:.6}
-.snow{font-size:34px;fill:#0ea5e9}
-.defrost .frost{opacity:1;animation:fp 2.4s ease-in-out infinite}
-@keyframes fp{50%{opacity:.7}}
-.s-dot{fill:var(--ha-card-background,#1c1c1e);stroke:var(--primary-text-color);stroke-width:1.4}
-.s-val{font-size:10px;font-weight:700;fill:var(--primary-text-color);paint-order:stroke;stroke:var(--ha-card-background,#1c1c1e);stroke-width:3px}
-.s-name{font-size:7px;fill:var(--secondary-text-color)}
-.c-lbl{font-size:7px;fill:var(--secondary-text-color)}
-.c-lbl2{font-size:8.5px;font-weight:600;fill:var(--secondary-text-color)}
-.aux{fill:none;stroke:#78716c;stroke-width:1.8;stroke-linejoin:round}
-.auxon .aux{stroke:#f97316;filter:url(#gl)}
+.u-sub{font-size:8.5px;font-weight:700;fill:#292524}
+.u-sub2{font-size:7.2px;fill:#57534e}
+.cop-pill rect{fill:#16a34a}
+.cop-pill text{font-size:9px;font-weight:700;fill:#fff}
+.cop-pill.none{display:none}
+.frost{opacity:0;transition:opacity 1s;pointer-events:none}
+.frost-b{fill:#e0f2fe;opacity:.55}
+.flake line{stroke:#0ea5e9;stroke-width:1.6;stroke-linecap:round}
+.defrost .frost{opacity:1;animation:fp 2.6s ease-in-out infinite}
+@keyframes fp{50%{opacity:.65}}
+.s-dot{fill:var(--card-background-color,var(--ha-card-background,#1c1c1e));stroke:var(--primary-text-color);stroke-width:1.4}
+.s-val{font-size:9.5px;font-weight:700;fill:var(--primary-text-color);paint-order:stroke;stroke:var(--card-background-color,var(--ha-card-background,#1c1c1e));stroke-width:3px;stroke-linejoin:round}
+.s-name{font-size:6.5px;font-weight:600;fill:var(--secondary-text-color);letter-spacing:.4px}
+.c-lbl{font-size:6.8px;font-weight:600;fill:var(--secondary-text-color);letter-spacing:.3px}
+.c-lbl2{font-size:7.5px;font-weight:600;fill:var(--secondary-text-color);letter-spacing:.3px}
+.aux{fill:none;stroke:#a8a29e;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;transition:stroke .6s}
+.aux-glow{opacity:0;transition:opacity .6s}
+.auxon .aux{stroke:#fdba74;filter:url(#gl)}
+.auxon .aux-glow{opacity:1;animation:fp 1.8s ease-in-out infinite}
 .v-body{fill:#334155;stroke:#94a3b8;stroke-width:1.2}
-.v-ind{stroke:#f59e0b;stroke-width:3;stroke-linecap:round;transition:transform .6s;transform-origin:0 0}
-.dhwmode .v-ind{transform:rotate(0deg)}
-.heatmode .v-ind{transform:rotate(0deg)}
-.buf{stroke:rgba(0,0,0,.25)}
-.buf-t{font-size:13px;font-weight:700;fill:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-.buf-s{font-size:7.5px;fill:rgba(255,255,255,.9)}
-.pu-bg{fill:#334155;stroke:#94a3b8;stroke-width:1.2}
-.pu-tri{fill:#cbd5e1}
-.pump.on .pu-tri{fill:#22c55e}
-.pump.on .pu-rot{animation:spin 1.6s linear infinite}
-.tank{stroke:rgba(0,0,0,.25)}
+.v-ind{fill:none;stroke:#fbbf24;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.v-hub{fill:#fbbf24}
+.buf{stroke:rgba(0,0,0,.22)}
+.buf-t{font-size:12.5px;font-weight:700;fill:#fff;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.55))}
+.buf-s{font-size:7px;font-weight:600;fill:rgba(255,255,255,.92);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.pu-bg{fill:#334155;stroke:#94a3b8;stroke-width:1.2;transition:stroke .5s}
+.pu-ring{fill:none;stroke:rgba(255,255,255,.15);stroke-width:1}
+.pu-tri{fill:#94a3b8;transition:fill .5s}
+.pump.on .pu-bg{stroke:#22c55e}
+.pump.on .pu-tri{fill:#4ade80}
+.pump.on .pu-rot{animation:spin 1.4s linear infinite}
+.pu-rot{transform-box:fill-box;transform-origin:center}
+.tank{stroke:rgba(0,0,0,.22)}
+.tank-glow{fill:none;stroke:#fb923c;stroke-width:6;opacity:0;filter:url(#gl);transition:opacity .8s}
+.dhwmode .tank-glow{opacity:.45;animation:fp 2.4s ease-in-out infinite}
 .tank-t{font-size:15px;font-weight:700;fill:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-.tank-s{font-size:8px;fill:rgba(255,255,255,.9)}
-.tank-b{font-size:10px;font-weight:700;fill:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-.coil path{fill:none;stroke:rgba(255,255,255,.3);stroke-width:2.2;stroke-linecap:round}
-.dhwmode .coil path{stroke:rgba(255,244,214,.95);filter:url(#gl)}
+.tank-s{font-size:7.3px;font-weight:600;fill:rgba(255,255,255,.92);filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.tank-b{font-size:8.5px;font-weight:700;fill:#fff;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.5))}
+.coil path{fill:none;stroke:rgba(255,255,255,.3);stroke-width:2.2;stroke-linecap:round;transition:stroke .8s}
+.dhwmode .coil path{stroke:rgba(255,240,200,.95);filter:url(#gl)}
 .bub circle{fill:rgba(255,255,255,.8);opacity:0}
 .dhwmode .bub circle{animation:rise 3s ease-in infinite}
-@keyframes rise{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-60px);opacity:0}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-64px);opacity:0}}
 .rad{stroke:rgba(0,0,0,.2)}
-.fin{stroke:rgba(255,255,255,.5);stroke-width:1.6}
-.shim path{fill:none;stroke:rgba(253,186,116,.85);stroke-width:1.3;stroke-linecap:round;opacity:0}
-.hcon .shim path{animation:ht 2.2s ease-in-out infinite}
+.fin{stroke:rgba(255,255,255,.45);stroke-width:1.5}
+.shim path{fill:none;stroke:rgba(253,186,116,.9);stroke-width:1.3;stroke-linecap:round;opacity:0}
+.hcon .shim path{animation:ht 2.4s ease-in-out infinite}
 @keyframes ht{0%{opacity:0;transform:translateY(4px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-8px)}}
-.room{font-size:12px;font-weight:700;fill:var(--primary-text-color)}
-.room-s{font-size:7.5px;fill:var(--secondary-text-color)}
-.src-bg{fill:var(--secondary-background-color,rgba(127,127,127,.15));stroke:rgba(148,163,184,.5)}
+.room{font-size:11.5px;font-weight:700;fill:var(--primary-text-color)}
+.room-s{font-size:7px;fill:var(--secondary-text-color)}
+.src-bg{fill:var(--secondary-background-color,rgba(127,127,127,.15));stroke:rgba(148,163,184,.5);stroke-width:1;transition:stroke .5s}
 .src.on .src-bg{stroke:#f59e0b;stroke-width:1.6}
-.ico{stroke:var(--primary-text-color);fill:none;stroke-width:1.3}
-.src-lbl{font-size:7.5px;fill:var(--secondary-text-color)}
-.src-val{font-size:8px;font-weight:600;fill:var(--primary-text-color)}
-.e-line{fill:none;stroke:rgba(148,163,184,.45);stroke-width:1.5}
-.e-flow{fill:none;stroke:#f59e0b;stroke-width:2.2;stroke-dasharray:2 7;stroke-linecap:round;opacity:0}
-.epw .e-flow{opacity:1;animation:ef .9s linear infinite}
+.ico{stroke:var(--primary-text-color);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.ico .fill{fill:var(--primary-text-color);stroke:none}
+.src.on .ico{stroke:#f59e0b}.src.on .ico .fill{fill:#f59e0b}
+.src-lbl{font-size:6.8px;font-weight:600;fill:var(--secondary-text-color);letter-spacing:.3px}
+.src-val{font-size:8px;font-weight:700;fill:var(--primary-text-color)}
+.e-line{fill:none;stroke:rgba(148,163,184,.4);stroke-width:1.5;stroke-linejoin:round}
+.e-flow{fill:none;stroke:#f59e0b;stroke-width:2.2;stroke-dasharray:2 7;stroke-linecap:round;opacity:0;transition:opacity .5s}
+.e-flow.on{opacity:1;animation:ef .9s linear infinite}
 @keyframes ef{to{stroke-dashoffset:-18}}
-.pump .pu-rot{transform-box:fill-box;transform-origin:center}
-.blades{transform-box:view-box;transform-origin:0 0}
-@media (prefers-reduced-motion:reduce){.blades,.pf,.bub circle,.shim path,.e-flow,.pu-rot,.frost{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.blades,.pf,.bub circle,.shim path,.e-flow,.pu-rot,.frost,.dot,.tank-glow,.aux-glow{animation:none!important}}
 `;
 
 class HeatpumpDuoCard extends HTMLElement {
   static getStubConfig() { return {}; }
   getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
-  setConfig(c) { this._c = { ...c, entities: { ...PRESET2, ...(c.entities || {}) } }; this._b = false; if (this._h) this._r(); }
+  getCardSize() { return 8; }
+  setConfig(c) {
+    if (c.tiles && !Array.isArray(c.tiles)) throw new Error("tiles muss eine Liste sein");
+    this._c = { ...c, entities: { ...PRESET, ...(c.entities || {}) } };
+    this._b = false;
+    if (this._h) this._r();
+  }
   set hass(h) { this._h = h; this._r(); }
-  getCardSize() { return 7; }
-  _s(k) { const id = this._c.entities[k]; return id && this._h.states[id]; }
-  _n(k) { const s = this._s(k); if (!s) return null; const v = parseFloat(s.state); if (isNaN(v)) return null; const u = s.attributes.unit_of_measurement; return u === "kW" && ["power", "heat_output", "pv", "battery", "grid"].includes(k) ? v * 1000 : v; }
-  _on(k) { const s = this._s(k); return !!s && ["on", "true", "heat", "open"].includes(String(s.state).toLowerCase()); }
-  _T(v) { return v == null ? "–" : `${v.toFixed(1).replace(".", ",")} °C`; }
-  _W(v) { return v == null ? "–" : Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(2).replace(".", ",")} kW` : `${Math.round(v)} W`; }
+
+  _s(k) { const id = this._c.entities[k]; return id ? this._h.states[id] : undefined; }
+  _n(k) {
+    const s = this._s(k); if (!s) return null;
+    const v = parseFloat(s.state); if (isNaN(v)) return null;
+    return s.attributes.unit_of_measurement === "kW" && ["power", "heat_output", "pv", "battery", "grid"].includes(k) ? v * 1000 : v;
+  }
+  _on(k) { const s = this._s(k); return !!s && ["on", "true", "heat", "open", "1"].includes(String(s.state).toLowerCase()); }
+  _d(v, n) { return v.toFixed(n).replace(".", ","); }
+  _T(v) { return v == null ? "–" : `${this._d(v, 1)} °C`; }
+  _W(v) { return v == null ? "–" : Math.abs(v) >= 1000 ? `${this._d(v / 1000, 2)} kW` : `${Math.round(v)} W`; }
   _mode() {
-    const s = this._s("status"); const t = s ? String(s.state).toLowerCase() : "";
+    const t = String(this._s("status")?.state ?? "").toLowerCase();
     if (/abtau|defrost/.test(t)) return "defrost";
-    if (/warmwasser|dhw/.test(t)) return "dhw";
+    if (/warmwasser|dhw|hot water/.test(t)) return "dhw";
     if (/heiz|heat/.test(t)) return "heating";
     if (/kühl|cool/.test(t)) return "cooling";
     return "idle";
   }
+
   _build() {
-    this.attachShadow({ mode: "open" });
-    this.shadowRoot.innerHTML = `<style>${CSS2}</style><ha-card>
-      <div class="head"><div class="title">${this._c.title ?? "Wärmepumpe"}</div><div class="mode" id="mode"></div></div>
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    const e = this._c.entities;
+    this._src = SOURCES.map((s) => s[0]).filter((k) => e[k]);
+    const chip = (id, icon, label, color) => `<div class="chip" data-k="${id}" style="--ic:${color}"><div class="v"><svg viewBox="0 0 24 24">${CHIP_ICON[icon]}</svg><span id="c-${id}">–</span></div><div class="k">${label}</div></div>`;
+    const tiles = this._c.tiles || [];
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card>
+      <div class="head"><div class="title">${esc(this._c.title ?? "Wärmepumpe")}</div><div class="mode" id="mode"><span class="dot"></span><span id="mode-t"></span></div></div>
       <div class="chips">
-        <div class="chip"><div class="v" id="c-p">–</div><div class="k">Strom</div></div>
-        <div class="chip"><div class="v" id="c-h">–</div><div class="k">Wärme</div></div>
-        <div class="chip"><div class="v" id="c-c">–</div><div class="k">COP jetzt</div></div>
-        <div class="chip"><div class="v" id="c-o">–</div><div class="k">Außen</div></div>
+        ${chip("power", "power", "Strom", "#f59e0b")}
+        ${chip("heat_output", "heat", "Wärme", "#f97316")}
+        ${chip("cop", "cop", "COP jetzt", "#22c55e")}
+        ${chip("outside", "outside", "Außen", "#38bdf8")}
       </div>
-      <div id="sc">${svg2()}</div>
-      <div class="tiles">${(this._c.tiles || []).map((t, i) => `<div class="chip"><div class="v" id="t${i}">–</div><div class="k">${t.name}</div></div>`).join("")}</div>
+      <div id="sc">${schematic(this._src)}</div>
+      ${tiles.length ? `<div class="tiles">${tiles.map((t, i) => `<div class="chip" data-t="${i}"><div class="v" id="t${i}">–</div><div class="k">${esc(t.name ?? t.entity)}</div></div>`).join("")}</div>` : ""}
     </ha-card>`;
-    this.shadowRoot.getElementById("sc").addEventListener("click", () => this._more(this._c.entities.status));
-    (this._c.tiles || []).forEach((t, i) => this.shadowRoot.getElementById(`t${i}`).parentElement.addEventListener("click", () => this._more(t.entity)));
-    [["c-p", "power"], ["c-h", "heat_output"], ["c-o", "outside"]].forEach(([id, k]) => this.shadowRoot.getElementById(id).parentElement.addEventListener("click", () => this._more(this._c.entities[k])));
+    const root = this.shadowRoot;
+    root.getElementById("sc").addEventListener("click", () => this._more(e.status));
+    root.querySelectorAll(".chip[data-k]").forEach((el) => el.addEventListener("click", () => this._more(e[el.dataset.k === "cop" ? "power" : el.dataset.k])));
+    root.querySelectorAll(".chip[data-t]").forEach((el) => el.addEventListener("click", () => this._more(tiles[+el.dataset.t].entity)));
     this._b = true;
   }
   _more(id) {
@@ -289,79 +360,103 @@ class HeatpumpDuoCard extends HTMLElement {
     ev.detail = { entityId: id };
     this.dispatchEvent(ev);
   }
+
   _r() {
     if (!this._c || !this._h) return;
     if (!this._b) this._build();
     const $ = (i) => this.shadowRoot.getElementById(i);
+    const txt = (i, v) => { const el = $(i); if (el && el.textContent !== v) el.textContent = v; };
     const m = this._mode();
     const comp = this._n("compressor"), pc0 = this._n("pump_primary");
     const power = this._n("power"), heat = this._n("heat_output");
     const run = (comp ?? 0) > 0 || m === "defrost";
-    const pc0on = pc0 != null ? pc0 > 0 : run;
+    const pc0on = pc0 != null ? pc0 > 0 : this._s("pump_primary") ? this._on("pump_primary") : run;
     const pc1on = this._on("pump_hc");
     const aux = this._n("aux_heater") || 0;
+    const toD = m === "dhw" || (m !== "heating" && this._on("valve_dhw"));
+    const rev = m === "defrost";
+
     const sc = $("sc");
-    sc.className = [m === "defrost" ? "defrost" : "", !run ? "stop" : "", m === "dhw" ? "dhwmode" : "", m === "heating" ? "heatmode" : "", pc1on ? "hcon" : "", aux > 0 ? "auxon" : "", run && (power || 0) > 50 ? "epw" : ""].join(" ");
-    const col = { heating: ["rgba(249,115,22,.22)", "#fb923c"], dhw: ["rgba(239,68,68,.22)", "#f87171"], defrost: ["rgba(14,165,233,.22)", "#38bdf8"], idle: ["rgba(127,127,127,.18)", "var(--secondary-text-color)"], cooling: ["rgba(59,130,246,.22)", "#60a5fa"] }[m];
-    const me = $("mode"); me.textContent = T2[m] + (run && comp ? ` · ${Math.round(comp)} %` : ""); me.style.setProperty("--mbg", col[0]); me.style.setProperty("--mfg", col[1]);
-    sc.style.setProperty("--fan", run && comp ? `${Math.max(.35, 2.6 - comp / 40).toFixed(2)}s` : "0s");
-    sc.style.setProperty("--fd", pc0 ? `${Math.max(.6, 2.2 - pc0 / 40).toFixed(2)}s` : "1.4s");
+    sc.className = [rev && "defrost", !run && "stop", toD && "dhwmode", pc1on && "hcon", aux > 0 && "auxon"].filter(Boolean).join(" ");
+    const md = MODES[m];
+    const me = $("mode");
+    me.classList.toggle("run", run);
+    me.style.setProperty("--mbg", md.bg); me.style.setProperty("--mfg", md.fg);
+    sc.style.setProperty("--mfg", run ? "#22c55e" : "#94a3b8");
+    txt("mode-t", md.t + (run && comp ? ` · ${Math.round(comp)} %` : ""));
+    sc.style.setProperty("--fan", run && comp ? `${Math.max(0.35, 2.6 - comp / 40).toFixed(2)}s` : "0s");
+    sc.style.setProperty("--fd", pc0 ? `${Math.max(0.6, 2.2 - pc0 / 40).toFixed(2)}s` : "1.4s");
 
     const tc1 = this._n("tc1"), tc0 = this._n("tc0"), t0 = this._n("t0");
     const hf = this._n("hc_flow") ?? t0, hr = this._n("hc_return");
-    const dhw = this._n("dhw_temp");
-    const P = (id, c, on, rev) => { const g = $(id); g.style.setProperty("--c", c); g.classList.toggle("on", !!on); g.classList.toggle("off", !on); g.classList.toggle("rev", !!rev); };
-    const rev = m === "defrost", toD = m === "dhw";
-    P("p_tc1", warm(tc1), pc0on, rev);
-    P("p_tc0", cold(tc0), pc0on, rev);
-    P("p_to_buf", warm(tc1), pc0on && !toD, rev);
-    P("p_buf_ret", cold(tc0), pc0on && !toD, rev);
-    P("p_to_dhw", warm(tc1), pc0on && toD, rev);
-    P("p_dhw_ret", cold(tc0), pc0on && toD, rev);
-    P("p_hc_flow", warm(hf), pc1on, false);
-    P("p_hc_ret", cold(hr), pc1on, false);
-    $("v-ind").setAttribute("d", toD ? "M-6,0 L0,0 L6,0" : "M-6,0 L0,0 L0,6");
+    const dhw = this._n("dhw_temp"), dhwB = this._n("dhw_temp_bottom");
+    const P = (id, c, on) => { const g = $(id); g.style.setProperty("--c", c); g.classList.toggle("on", !!on); g.classList.toggle("off", !on); g.classList.toggle("rev", rev); };
+    P("p_tc1", warm(tc1), pc0on);
+    P("p_tc0", cold(tc0), pc0on);
+    P("p_to_buf", warm(tc1), pc0on && !toD);
+    P("p_buf_ret", cold(tc0), pc0on && !toD);
+    P("p_to_dhw", warm(tc1), pc0on && toD);
+    P("p_dhw_ret", cold(tc0), pc0on && toD);
+    $("p_hc_flow").classList.remove("rev"); $("p_hc_ret").classList.remove("rev");
+    ["p_hc_flow", "p_hc_ret"].forEach((id, i) => { const g = $(id); g.style.setProperty("--c", i ? cold(hr) : warm(hf)); g.classList.toggle("on", pc1on); g.classList.toggle("off", !pc1on); });
+    $("v-ind").setAttribute("d", toD ? "M-6,0 L6,0" : "M-6,0 L0,0 L0,6");
     $("pc0").classList.toggle("on", pc0on);
     $("pc1").classList.toggle("on", pc1on);
+
     $("bufTop").setAttribute("stop-color", warm(t0));
     $("bufBot").setAttribute("stop-color", cold(hr ?? tc0));
     $("dhwTop").setAttribute("stop-color", warm(dhw));
-    const dhwB = this._n("dhw_temp_bottom");
     $("dhwBot").setAttribute("stop-color", dhwB != null ? (dhwB < 35 ? cold(dhwB) : warm(dhwB)) : warm(dhw != null ? dhw - 8 : null));
-    $("l-dhwbot").textContent = dhwB != null ? `unten ${this._T(dhwB)}` : "";
     $("radA").setAttribute("stop-color", warm(hf));
     $("radB").setAttribute("stop-color", cold(hr));
 
-    $("s-tc1").textContent = this._T(tc1);
-    $("s-tc0").textContent = this._T(tc0);
-    $("s-t0").textContent = this._T(t0);
-    $("s-hcf").textContent = this._T(hf);
-    $("s-hcr").textContent = this._T(hr);
-    $("l-buf").textContent = this._T(t0);
-    $("l-dhw").textContent = this._T(dhw);
-    const dt = this._n("dhw_target"); $("l-dhwset").textContent = [dhwB != null ? "oben" : "", dt != null ? `Soll ${dt.toFixed(0)} °C` : ""].filter(Boolean).join(" · ");
-    const rt = this._n("room_temp"), rs = this._n("room_target");
-    $("l-room").textContent = rt != null ? `Räume ${this._T(rt)}` : "";
-    const hs = this._n("hc_target");
-    $("l-roomset").textContent = [rs != null ? `Soll ${rs.toFixed(1).replace(".", ",")} °C` : "", hs != null ? `VL-Soll ${hs.toFixed(0)} °C` : ""].filter(Boolean).join(" · ");
-    const ev = this._n("evap"), tc3 = this._n("tc3");
-    $("l-comp").textContent = comp != null ? `Verdichter ${Math.round(comp)} %` + (aux ? ` · Heizstab ${Math.round(aux)} %` : "") : "";
-    $("l-ref").textContent = ev != null || tc3 != null ? `Verdampfer ${this._T(ev)} · TC3 ${this._T(tc3)}` : "";
-    const air = this._n("air_inlet"); $("l-air").textContent = air != null ? `Luft-Eintritt ${this._T(air)}` : "";
-    const cop = power && heat && power > 50 ? heat / power : null;
-    $("l-cop").textContent = cop ? `COP ${cop.toFixed(1).replace(".", ",")}` : "";
+    txt("s-tc1", this._T(tc1));
+    txt("s-tc0", this._T(tc0));
+    txt("s-hcf", this._T(hf));
+    txt("s-hcr", this._T(hr));
+    txt("l-buf", this._T(t0));
+    const vol = this._c.buffer_volume;
+    txt("l-bufname", `Puffer${vol ? ` · ${vol} l` : ""}`);
+    txt("l-dhw", this._T(dhw));
+    txt("l-dhwbot", dhwB != null ? `unten ${this._T(dhwB)}` : "");
+    const dt = this._n("dhw_target");
+    txt("l-dhwset", [dhwB != null ? "oben" : "", dt != null ? `Soll ${dt.toFixed(0)} °C` : ""].filter(Boolean).join(" · "));
+    const rt = this._n("room_temp"), rs = this._n("room_target"), hs = this._n("hc_target");
+    txt("l-room", rt != null ? `Räume ${this._T(rt)}` : "");
+    txt("l-roomset", [rs != null ? `Soll ${this._d(rs, 1)} °C` : "", hs != null ? `VL-Soll ${hs.toFixed(0)} °C` : ""].filter(Boolean).join(" · "));
 
-    $("c-p").textContent = this._W(power); $("c-h").textContent = this._W(heat);
-    $("c-c").textContent = cop ? cop.toFixed(1).replace(".", ",") : "–"; $("c-o").textContent = this._T(this._n("outside"));
-    const pv = this._n("pv"), bat = this._n("battery"), grid = this._n("grid");
-    $("v-pv").textContent = this._W(pv); $("v-bat").textContent = this._W(bat); $("v-grid").textContent = this._W(grid);
-    $("src-pv").classList.toggle("on", (pv || 0) > 20); $("src-bat").classList.toggle("on", (bat || 0) > 20); $("src-grid").classList.toggle("on", (grid || 0) > 20);
-    (this._c.tiles || []).forEach((t, i) => { const s = this._h.states[t.entity], el = $(`t${i}`); if (!s || !el) return; const v = parseFloat(s.state); el.textContent = isNaN(v) ? s.state : `${v.toFixed(t.decimals ?? 1).replace(".", ",")}${(t.unit ?? s.attributes.unit_of_measurement) ? " " + (t.unit ?? s.attributes.unit_of_measurement) : ""}`; });
+    const ev = this._n("evap"), tc3 = this._n("tc3"), air = this._n("air_inlet");
+    txt("l-comp", comp != null ? `Verdichter ${Math.round(comp)} %` + (aux ? ` · Heizstab ${Math.round(aux)} %` : "") : "");
+    txt("l-ref", ev != null || tc3 != null ? `Verdampfer ${this._T(ev)} · TC3 ${this._T(tc3)}` : "");
+    txt("l-air", air != null ? `Luft-Eintritt ${this._T(air)}` : "");
+    const cop = power && heat && power > 50 ? heat / power : null;
+    txt("l-cop", cop ? `COP ${this._d(cop, 1)}` : "");
+    $("cop-pill").classList.toggle("none", !cop);
+
+    txt("c-power", this._W(power));
+    txt("c-heat_output", this._W(heat));
+    txt("c-cop", cop ? this._d(cop, 1) : "–");
+    txt("c-outside", this._T(this._n("outside")));
+
+    const consuming = (power ?? (run ? 1000 : 0)) > 50;
+    this._src.forEach((k) => {
+      const v = this._n(k), on = (v || 0) > 20;
+      txt(`v-${k}`, this._W(v));
+      $(`src-${k}`).classList.toggle("on", on);
+      $(`f-${k}`).classList.toggle("on", on && consuming);
+    });
+
+    (this._c.tiles || []).forEach((t, i) => {
+      const s = this._h.states[t.entity]; if (!s) return;
+      const v = parseFloat(s.state), u = t.unit ?? s.attributes.unit_of_measurement;
+      txt(`t${i}`, isNaN(v) ? s.state : `${this._d(v, t.decimals ?? 1)}${u ? " " + u : ""}`);
+    });
   }
 }
-if (!customElements.get(TAG2)) customElements.define(TAG2, HeatpumpDuoCard);
+
+if (!customElements.get(TAG)) customElements.define(TAG, HeatpumpDuoCard);
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c.type === TAG2)) {
-  window.customCards.push({ type: TAG2, name: "Heatpump Duo Card", description: "Wärmepumpe mit Außen- und Inneneinheit als animiertes Hydraulikschema", preview: false, documentationURL: "https://github.com/pumabaer/ha-heatpump-flow-card" });
+if (!window.customCards.some((c) => c.type === TAG)) {
+  window.customCards.push({ type: TAG, name: "Heatpump Duo Card", description: "Wärmepumpe mit Außen- und Inneneinheit als animiertes Hydraulikschema", preview: false, documentationURL: "https://github.com/pumabaer/ha-heatpump-flow-card" });
 }
 console.info(`%c HEATPUMP-DUO-CARD %c ${CARD_VERSION} `, "background:#f97316;color:#fff;font-weight:700", "background:#334155;color:#fff");

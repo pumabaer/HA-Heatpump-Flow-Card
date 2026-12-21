@@ -10,6 +10,10 @@ und den Heizkreis – mit fließendem Wasser, drehendem Lüfter und Temperaturfa
 |---|---|---|
 | ![Warmwasser](images/dhw.png) | ![Abtauen](images/defrost.png) | ![Aus](images/idle.png) |
 
+Auch im hellen Design:
+
+<img src="images/light.png" width="420" alt="Helles Design">
+
 ## Was die Karte zeigt
 
 - **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in %, Verdampfer/TC3, Luft-Eintritt und COP live.
@@ -18,7 +22,9 @@ und den Heizkreis – mit fließendem Wasser, drehendem Lüfter und Temperaturfa
 - **Warmwasserspeicher** mit Fühler oben und unten, Farbverlauf zwischen beiden Temperaturen, Soll; beim Laden glüht die Wendel.
 - **Heizkreis** mit Vor-/Rücklauf, Heizkörper oben warm, unten kalt, warme Luft darüber; Raumtemperatur, Raum- und Vorlauf-Soll.
 - **Betriebsarten**: Heizen (VW1 → Puffer), Warmwasser (VW1 → Speicher), Abtauen (Außeneinheit vereist, Primärkreis läuft rückwärts), Aus.
-- **PV / Akku / Netz** mit Stromfluss zur Außeneinheit, oben Strom, Wärme, COP und Außentemperatur, unten frei wählbare Kacheln.
+- **PV / Akku / Netz** (optional) mit Stromfluss zur Außeneinheit, oben Strom, Wärme, COP und Außentemperatur, unten frei wählbare Kacheln.
+
+Die Leitungen sind so geführt, dass sich nichts kreuzt: Der Warmwasser-Rücklauf läuft unter dem Heizkreis hindurch zurück.
 
 Reines SVG + CSS ohne externe Bibliotheken, Hell- und Dunkelmodus, `prefers-reduced-motion` wird beachtet.
 
@@ -35,6 +41,7 @@ Ohne Angaben werden die Standard-Entitäten von EMS-ESP verwendet. Eigene Entit�
 ```yaml
 type: custom:heatpump-duo-card
 title: Wärmepumpe
+buffer_volume: 120                        # optional, nur für die Beschriftung
 entities:
   power: sensor.warmepumpe_strom          # gemessener Strom (W oder kW)
   hc_flow: sensor.heizkreis_vorlauf
@@ -50,6 +57,17 @@ tiles:
   - entity: sensor.wp_strom_heute
     name: Strom heute
 ```
+
+### Optionen
+
+| Option | Bedeutung |
+|---|---|
+| `title` | Überschrift (Standard: „Wärmepumpe“) |
+| `buffer_volume` | Puffergröße in Litern für die Beschriftung (optional) |
+| `entities` | Entitäten, siehe unten – nur Abweichungen vom EMS-ESP-Standard angeben |
+| `tiles` | Kacheln unter dem Schema: `entity`, `name`, `unit`, `decimals` |
+
+PV, Akku und Netz erscheinen nur, wenn die jeweilige Entität eingetragen ist.
 
 ### Entitäten
 
