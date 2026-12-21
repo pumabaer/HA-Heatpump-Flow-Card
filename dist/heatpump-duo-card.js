@@ -175,8 +175,8 @@ function schematic(keys) {
   <!-- Fühler -->
   ${sensor("s-tc1", 168, 140, "t", "TC1")}
   ${sensor("s-tc0", 168, 306, "b", "TC0")}
-  ${sensor("s-hcf", 334, 196, "l", "")}
-  ${sensor("s-hcr", 316, 252, "l", "")}
+  ${sensor("s-hcf", 334, 205, "l", "VORLAUF")}
+  ${sensor("s-hcr", 316, 256, "l", "RÜCKLAUF")}
 
   <!-- Warmwasserspeicher -->
   <g class="dhw">
@@ -196,7 +196,7 @@ function schematic(keys) {
     <g filter="url(#sh)"><rect x="344" y="206" width="60" height="74" rx="5" fill="url(#radG)" class="rad"/></g>
     ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<line x1="${351 + i * 7.7}" y1="211" x2="${351 + i * 7.7}" y2="275" class="fin"/>`).join("")}
     <g class="shim">${[0, 1, 2].map((i) => `<path d="M${358 + i * 16},202 q4,-4 0,-8 q-4,-4 0,-8" style="animation-delay:${(i * 0.6).toFixed(1)}s"/>`).join("")}</g>
-    <text x="374" y="294" text-anchor="middle" class="c-lbl2">Heizkreis</text>
+    <text x="374" y="294" text-anchor="middle" class="c-lbl2" id="l-hc">Heizkreis</text>
   </g>
   <text x="446" y="169" text-anchor="end" class="room" id="l-room"></text>
   <text x="446" y="180" text-anchor="end" class="room-s" id="l-roomset"></text>
@@ -444,6 +444,7 @@ class HeatpumpDuoCard extends HTMLElement {
     txt("s-tc0", this._T(tc0));
     txt("s-hcf", this._T(hf));
     txt("s-hcr", this._T(hr));
+    txt("l-hc", hf != null && hr != null ? `Heizkreis · Δ ${this._d(hf - hr, 1)} K` : "Heizkreis");
     txt("l-buf", this._T(t0));
     const vol = this._c.buffer_volume;
     txt("l-bufname", `Puffer${vol ? ` · ${vol} l` : ""}`);
