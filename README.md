@@ -69,6 +69,14 @@ tiles:
 
 PV, Akku und Netz erscheinen nur, wenn die jeweilige Entität eingetragen ist.
 
+### Vereisung (optional)
+
+Wer einen Sensor für den Vereisungsgrad hat (0–100 %, z. B. selbst berechnet aus Verdampfer- und Lufttemperatur), trägt ihn als `icing` ein.
+Dann bekommt die Außeneinheit eine Eis-Skala neben dem Lüfter, der Lüfter beschlägt mit steigendem Wert und es erscheinen nach und nach Eiskristalle.
+Ab 85 % pulsiert die Skala – die nächste Abtauung steht an.
+
+![Vereisung 20 %, 47 %, 91 % und Abtauen](images/icing.png)
+
 ### Entitäten
 
 | Schlüssel | Bedeutung | EMS-ESP-Standard |
@@ -87,6 +95,7 @@ PV, Akku und Netz erscheinen nur, wenn die jeweilige Entität eingetragen ist.
 | `room_temp` / `room_target` | Raumtemperatur / Soll | `sensor.thermostat_hc1_current_room_temperature` / `number.thermostat_hc1_selected_room_temperature` |
 | `outside` / `air_inlet` | Außentemperatur / Luft-Eintritt | `sensor.boiler_outside_temperature` / `sensor.boiler_air_inlet_temperature_tl2` |
 | `aux_heater` | Heizstab % | `sensor.boiler_aux_heater_level` |
+| `icing` | Vereisungsgrad der Außeneinheit in % (0–100, optional) | – |
 | `pv` / `battery` / `grid` | Leistungen der Stromquellen | – |
 
 Tippen auf das Schema öffnet den Status, Tippen auf eine Kachel die jeweilige Entität.

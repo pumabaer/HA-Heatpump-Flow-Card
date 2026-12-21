@@ -106,6 +106,7 @@ function schematic(keys) {
     <linearGradient id="oduG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5f5f4"/><stop offset="1" stop-color="#d6d3d1"/></linearGradient>
     <linearGradient id="iduG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hp-idu-top)"/><stop offset="1" stop-color="var(--hp-idu-bot)"/></linearGradient>
     <radialGradient id="fanG"><stop offset=".55" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></radialGradient>
+    <radialGradient id="iceG"><stop offset=".35" stop-color="#e0f2fe" stop-opacity="0"/><stop offset=".8" stop-color="#e0f2fe" stop-opacity=".55"/><stop offset="1" stop-color="#f0f9ff" stop-opacity=".9"/></radialGradient>
     <radialGradient id="glowG"><stop offset="0" stop-color="#fb923c" stop-opacity=".55"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></radialGradient>
     <filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity=".28"/></filter>
@@ -145,6 +146,15 @@ function schematic(keys) {
     <circle cx="82" cy="182" r="43" fill="url(#fanG)"/>
     <g transform="translate(82,182)"><g class="blades">${[0, 72, 144, 216, 288].map((a) => `<path d="M0,0 C7,-9 28,-13 35,-4 C24,0 12,3 0,0 Z" transform="rotate(${a})" class="blade"/>`).join("")}<circle r="6.5" class="hub"/></g></g>
     ${[-33, -22, -11, 0, 11, 22, 33].map((o) => { const w = Math.sqrt(43 * 43 - o * o); return `<line x1="${(82 - w).toFixed(1)}" y1="${182 + o}" x2="${(82 + w).toFixed(1)}" y2="${182 + o}" class="grl"/>`; }).join("")}
+    <g id="ice" class="ice">
+      <circle cx="82" cy="182" r="43" fill="url(#iceG)" class="ice-fan"/>
+      <circle cx="82" cy="182" r="47" class="ice-ring"/>
+      ${[[52, 150, 15], [114, 156, 30], [46, 208, 45], [118, 210, 60], [82, 140, 75], [82, 226, 90]].map(([x, y, t]) => `<g transform="translate(${x},${y})" class="iflake" data-t="${t}">${[0, 60, 120].map((a) => `<line x1="0" y1="-5" x2="0" y2="5" transform="rotate(${a})"/>`).join("")}</g>`).join("")}
+      <g class="ice-gauge"><text x="141" y="142" text-anchor="middle" class="ig-lbl">EIS</text>
+        <rect x="138" y="146" width="6" height="72" rx="3" class="ig-track"/>
+        <rect x="138" y="218" width="6" height="0" rx="3" class="ig-fill" id="ig-fill"/>
+        <text x="141" y="228" text-anchor="middle" class="ig-val" id="ig-val"></text></g>
+    </g>
     <g class="frost"><rect x="12" y="96" width="140" height="220" rx="12" class="frost-b"/>
       ${[[50, 150, 1], [112, 160, .8], [82, 196, 1.3], [44, 220, .7], [120, 214, .9]].map(([x, y, s]) => `<g transform="translate(${x},${y}) scale(${s})" class="flake">${[0, 60, 120].map((a) => `<line x1="0" y1="-9" x2="0" y2="9" transform="rotate(${a})"/>`).join("")}</g>`).join("")}</g>
     <text x="82" y="250" text-anchor="middle" class="u-sub" id="l-comp"></text>
@@ -245,6 +255,17 @@ text{font-family:var(--primary-font-family,Roboto,sans-serif)}
 .frost-b{fill:#e0f2fe;opacity:.55}
 .flake line{stroke:#0ea5e9;stroke-width:1.6;stroke-linecap:round}
 .defrost .frost{opacity:1;animation:fp 2.6s ease-in-out infinite}
+.ice{display:none;pointer-events:none}.has-ice .ice{display:inline}
+.ice-fan{opacity:var(--ice,0);transition:opacity 1.5s}
+.ice-ring{fill:none;stroke:#bae6fd;stroke-width:3;opacity:var(--ice,0);transition:opacity 1.5s}
+.iflake{opacity:0;transition:opacity 1.2s}.iflake.on{opacity:.95}
+.iflake line{stroke:#e0f2fe;stroke-width:1.3;stroke-linecap:round;filter:drop-shadow(0 0 1px #0ea5e9)}
+.ig-lbl{font-size:5.5px;font-weight:700;fill:#57534e;letter-spacing:.6px}
+.ig-track{fill:rgba(120,113,108,.25)}
+.ig-fill{fill:var(--igc,#38bdf8);transition:y 1.2s,height 1.2s,fill 1.2s}
+.ig-val{font-size:6.5px;font-weight:700;fill:#292524}
+.ice-high .ig-fill{animation:fp 1.6s ease-in-out infinite}
+.defrost .ice-fan,.defrost .iflake{opacity:0}
 @keyframes fp{50%{opacity:.65}}
 .s-dot{fill:var(--card-background-color,var(--ha-card-background,#1c1c1e));stroke:var(--primary-text-color);stroke-width:1.4}
 .s-val{font-size:9.5px;font-weight:700;fill:var(--primary-text-color);paint-order:stroke;stroke:var(--card-background-color,var(--ha-card-background,#1c1c1e));stroke-width:3px;stroke-linejoin:round}
@@ -377,7 +398,17 @@ class HeatpumpDuoCard extends HTMLElement {
     const rev = m === "defrost";
 
     const sc = $("sc");
-    sc.className = [rev && "defrost", !run && "stop", toD && "dhwmode", pc1on && "hcon", aux > 0 && "auxon"].filter(Boolean).join(" ");
+    const ice = this._n("icing");
+    const icef = ice == null ? 0 : Math.max(0, Math.min(1, ice / 100));
+    sc.className = [rev && "defrost", !run && "stop", toD && "dhwmode", pc1on && "hcon", aux > 0 && "auxon", ice != null && "has-ice", icef >= 0.85 && !rev && "ice-high"].filter(Boolean).join(" ");
+    if (ice != null) {
+      sc.style.setProperty("--ice", (icef * 0.9).toFixed(2));
+      sc.style.setProperty("--igc", icef < 0.5 ? "#7dd3fc" : icef < 0.85 ? "#38bdf8" : "#0284c7");
+      const h = (72 * icef).toFixed(1), f = $("ig-fill");
+      f.setAttribute("height", h); f.setAttribute("y", (218 - h).toFixed(1));
+      txt("ig-val", `${Math.round(ice)} %`);
+      this.shadowRoot.querySelectorAll(".iflake").forEach((el) => el.classList.toggle("on", ice >= +el.dataset.t));
+    }
     const md = MODES[m];
     const me = $("mode");
     me.classList.toggle("run", run);
