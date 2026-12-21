@@ -44,6 +44,8 @@ Pure SVG + CSS without external libraries, light and dark mode, `prefers-reduced
 
 ### Configuration
 
+The card can be set up in the dashboard editor via the UI: options, entities (grouped, each showing its EMS-ESP default) and tiles. YAML still works as before.
+
 Without any settings the standard EMS-ESP entities are used. Your own entities override them one by one:
 
 ```yaml
@@ -170,6 +172,8 @@ Reines SVG + CSS ohne externe Bibliotheken, Hell- und Dunkelmodus, `prefers-redu
 **Manuell:** `dist/heatpump-duo-card.js` nach `/config/www/` kopieren und als Dashboard-Ressource (`/local/heatpump-duo-card.js`, *JavaScript-Modul*) eintragen.
 
 ### Konfiguration
+
+Die Karte lässt sich im Dashboard-Editor über die Oberfläche einrichten: Optionen, Entitäten (in Gruppen, jeweils mit dem EMS-ESP-Standard als Hinweis) und Kacheln. YAML funktioniert weiterhin.
 
 Ohne Angaben werden die Standard-Entitäten von EMS-ESP verwendet. Eigene Entitäten überschreiben sie einzeln:
 

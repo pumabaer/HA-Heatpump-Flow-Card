@@ -392,6 +392,7 @@ text{font-family:var(--primary-font-family,Roboto,sans-serif)}
 
 class HeatpumpDuoCard extends HTMLElement {
   static getStubConfig() { return {}; }
+  static getConfigElement() { return document.createElement(`${TAG}-editor`); }
   getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
   getCardSize() { return 8; }
   setConfig(c) {
@@ -596,6 +597,121 @@ class HeatpumpDuoCard extends HTMLElement {
     });
   }
 }
+
+
+/* ---------- UI-Editor ---------- */
+const ED_TXT = {
+  de: {
+    title: "Titel", buffer_volume: "Puffergröße (l)", labels: "Namen anzeigen (TC1, PC0, VW1 …)", refrigerant: "Kältekreis anzeigen",
+    flow_speed: "Tempo der Punkte", tiles: "Kacheln unter dem Schema", entity: "Entität", name: "Name", unit: "Einheit", decimals: "Nachkommastellen",
+    g_general: "Allgemein", g_odu: "Außeneinheit & Leistung", g_hyd: "Hydraulik", g_hc: "Heizkreis & Räume", g_dhw: "Warmwasser", g_ref: "Kältekreis", g_energy: "PV, Akku, Netz",
+    status: "Betriebsart", power: "Strom (elektrische Leistung)", heat_output: "Wärme (thermische Leistung)", compressor: "Verdichterdrehzahl %", outside: "Außentemperatur",
+    air_inlet: "Luft-Eintritt", icing: "Vereisung % (optional)", evap: "Verdampfer (PL1)", aux_heater: "Heizstab %",
+    pump_primary: "Primärpumpe PC0", pump_hc: "Heizkreispumpe PC1", valve_dhw: "Umschaltventil VW1 (Warmwasser)",
+    tc3: "Vorlauf von der Außeneinheit (TC3)", tc1: "Vorlauf nach Heizstab (TC1)", tc0: "Rücklauf zur Außeneinheit (TC0)", t0: "Pufferausgang (T0)",
+    hc_flow: "Heizkreis Vorlauf", hc_return: "Heizkreis Rücklauf", hc_target: "Vorlauf-Soll", room_temp: "Raumtemperatur", room_target: "Raum-Soll",
+    dhw_temp: "Speicher oben", dhw_temp_bottom: "Speicher unten (optional)", dhw_target: "Warmwasser-Soll",
+    tr6: "Heißgas (TR6)", tr3: "Kältemittel flüssig (TR3)", tr4: "Eintritt Verdampfer (TR4)", tr5: "Sauggas (TR5)", tr1: "Verdichtertemperatur (TR1)", ph1: "Hochdruck (PH1)", ta4: "Kondensatwanne (TA4)",
+    pv: "PV-Leistung", battery: "Akku-Leistung (+ = Entladen)", grid: "Netz-Leistung (+ = Bezug)",
+    std: "Standard", none: "kein Standard", hint: "Leere Felder nutzen die EMS-ESP-Standardentität.",
+  },
+  en: {
+    title: "Title", buffer_volume: "Buffer size (l)", labels: "Show names (TC1, PC0, VW1 …)", refrigerant: "Show refrigerant circuit",
+    flow_speed: "Dot speed", tiles: "Tiles below the schematic", entity: "Entity", name: "Name", unit: "Unit", decimals: "Decimals",
+    g_general: "General", g_odu: "Outdoor unit & power", g_hyd: "Hydraulics", g_hc: "Heating circuit & rooms", g_dhw: "Hot water", g_ref: "Refrigerant circuit", g_energy: "PV, battery, grid",
+    status: "Operating mode", power: "Power (electrical)", heat_output: "Heat (thermal output)", compressor: "Compressor speed %", outside: "Outside temperature",
+    air_inlet: "Air inlet", icing: "Icing % (optional)", evap: "Evaporator (PL1)", aux_heater: "Electric heater %",
+    pump_primary: "Primary pump PC0", pump_hc: "Heating circuit pump PC1", valve_dhw: "Diverter valve VW1 (hot water)",
+    tc3: "Flow from outdoor unit (TC3)", tc1: "Flow after heater (TC1)", tc0: "Return to outdoor unit (TC0)", t0: "Buffer outlet (T0)",
+    hc_flow: "Heating circuit flow", hc_return: "Heating circuit return", hc_target: "Flow target", room_temp: "Room temperature", room_target: "Room target",
+    dhw_temp: "Tank top", dhw_temp_bottom: "Tank bottom (optional)", dhw_target: "Hot water target",
+    tr6: "Hot gas (TR6)", tr3: "Liquid refrigerant (TR3)", tr4: "Evaporator inlet (TR4)", tr5: "Suction gas (TR5)", tr1: "Compressor temperature (TR1)", ph1: "High pressure (PH1)", ta4: "Drain pan (TA4)",
+    pv: "PV power", battery: "Battery power (+ = discharging)", grid: "Grid power (+ = import)",
+    std: "Default", none: "no default", hint: "Empty fields use the EMS-ESP default entity.",
+  },
+};
+const ED_GROUPS = [
+  ["g_odu", "mdi:heat-pump-outline", ["status", "power", "heat_output", "compressor", "outside", "air_inlet", "icing", "aux_heater"]],
+  ["g_hyd", "mdi:pipe", ["pump_primary", "valve_dhw", "tc3", "tc1", "tc0", "t0"]],
+  ["g_hc", "mdi:radiator", ["pump_hc", "hc_flow", "hc_return", "hc_target", "room_temp", "room_target"]],
+  ["g_dhw", "mdi:water-boiler", ["dhw_temp", "dhw_temp_bottom", "dhw_target"]],
+  ["g_ref", "mdi:snowflake-thermometer", ["evap", "tr6", "tr3", "tr4", "tr5", "tr1", "ph1", "ta4"]],
+  ["g_energy", "mdi:solar-power-variant", ["pv", "battery", "grid"]],
+];
+const ED_DOMAIN = { pump_hc: ["binary_sensor", "sensor", "switch"], valve_dhw: ["binary_sensor", "sensor", "switch"], pump_primary: ["sensor", "binary_sensor", "switch"],
+  hc_target: ["number", "sensor", "input_number"], dhw_target: ["number", "sensor", "input_number"], room_target: ["number", "sensor", "input_number"], status: ["sensor", "select", "input_select"] };
+
+class HeatpumpDuoCardEditor extends HTMLElement {
+  set hass(h) { this._h = h; if (this._f) this._f.hass = h; else this._render(); }
+  setConfig(c) { this._c = { ...c }; this._render(); }
+  _t(k) { return (ED_TXT[(this._h?.language || "de").startsWith("de") ? "de" : "en"])[k] ?? k; }
+  _schema() {
+    const ent = (k) => ({ name: k, selector: { entity: { domain: ED_DOMAIN[k] || ["sensor"] } } });
+    return [
+      { type: "expandable", title: this._t("g_general"), icon: "mdi:cog-outline", expanded: true, schema: [
+        { name: "title", selector: { text: {} } },
+        { type: "grid", schema: [
+          { name: "buffer_volume", selector: { number: { min: 0, max: 2000, step: 1, mode: "box", unit_of_measurement: "l" } } },
+          { name: "flow_speed", selector: { number: { min: 0.25, max: 3, step: 0.05, mode: "slider" } } },
+          { name: "labels", selector: { boolean: {} } },
+          { name: "refrigerant", selector: { boolean: {} } },
+        ] },
+      ] },
+      ...ED_GROUPS.map(([g, icon, keys]) => ({ type: "expandable", name: "entities", title: this._t(g), icon, schema: keys.map(ent) })),
+      { type: "expandable", title: this._t("tiles"), icon: "mdi:view-grid-outline", schema: [
+        { name: "tiles", selector: { object: { multiple: true, label_field: "name", fields: {
+          entity: { label: this._t("entity"), required: true, selector: { entity: {} } },
+          name: { label: this._t("name"), selector: { text: {} } },
+          unit: { label: this._t("unit"), selector: { text: {} } },
+          decimals: { label: this._t("decimals"), selector: { number: { min: 0, max: 4, mode: "box" } } },
+        } } } },
+      ] },
+    ];
+  }
+  _data() {
+    const c = this._c || {};
+    return { ...c, title: c.title ?? "", flow_speed: c.flow_speed ?? 1, labels: !!c.labels, refrigerant: c.refrigerant !== false, entities: { ...(c.entities || {}) }, tiles: c.tiles || [] };
+  }
+  _render() {
+    if (!this._h || !this._c) return;
+    if (!this._f) {
+      this.innerHTML = `<p style="margin:0 0 12px;color:var(--secondary-text-color);font-size:.9em"></p>`;
+      this.firstChild.textContent = this._t("hint");
+      this._f = document.createElement("ha-form");
+      this._f.computeLabel = (s) => this._t(s.name);
+      this._f.computeHelper = (s) => {
+        if (!(s.name in PRESET) && !REF_KEYS.includes(s.name) && !["pv", "battery", "grid", "icing", "hc_return", "dhw_temp_bottom"].includes(s.name)) return undefined;
+        if (s.selector?.entity == null) return undefined;
+        return PRESET[s.name] ? `${this._t("std")}: ${PRESET[s.name]}` : this._t("none");
+      };
+      this._f.addEventListener("value-changed", (ev) => this._changed(ev.detail.value));
+      this.appendChild(this._f);
+    }
+    this._f.hass = this._h;
+    this._f.schema = this._schema();
+    this._f.data = this._data();
+  }
+  _changed(v) {
+    const old = this._c || {}, c = { ...old };
+    const set = (k, val, def) => { if (val === undefined || val === null || val === "" || val === def) delete c[k]; else c[k] = val; };
+    set("title", v.title, "");
+    set("buffer_volume", v.buffer_volume, 0);
+    set("flow_speed", v.flow_speed, 1);
+    set("labels", v.labels || undefined);
+    set("refrigerant", v.refrigerant === false ? false : undefined);
+    const e = {};
+    Object.entries(v.entities || {}).forEach(([k, val]) => {
+      if (val) e[k] = val;
+      else if (val === "" && old.entities?.[k] === "") e[k] = ""; // bewusst abgeschaltete Standard-Entität beibehalten
+    });
+    if (Object.keys(e).length) c.entities = e; else delete c.entities;
+    const tiles = (v.tiles || []).filter((t) => t && t.entity);
+    if (tiles.length) c.tiles = tiles; else delete c.tiles;
+    this._c = c;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: c }, bubbles: true, composed: true }));
+  }
+}
+if (!customElements.get(`${TAG}-editor`)) customElements.define(`${TAG}-editor`, HeatpumpDuoCardEditor);
 
 if (!customElements.get(TAG)) customElements.define(TAG, HeatpumpDuoCard);
 window.customCards = window.customCards || [];
