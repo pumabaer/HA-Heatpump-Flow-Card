@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0b1120"/></linearGradient>
+    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#ef4444"/></linearGradient>
+    <linearGradient id="cold" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+    <linearGradient id="rad" x1="0" y1="0" x2="0" y2="1"><stop offset=".05" stop-color="#f97316"/><stop offset=".95" stop-color="#3b82f6"/></linearGradient>
+    <radialGradient id="fan" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Rohre -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M300,196 H372" stroke="rgba(0,0,0,.35)" stroke-width="40"/>
+    <path d="M300,340 H372" stroke="rgba(0,0,0,.35)" stroke-width="40"/>
+    <path d="M300,196 H372" stroke="#f97316" stroke-width="32"/>
+    <path d="M300,340 H372" stroke="#3b82f6" stroke-width="32"/>
+    <path d="M318,196 H370" stroke="#fff" stroke-width="9" stroke-dasharray="1 26"/>
+    <path d="M370,340 H318" stroke="#fff" stroke-width="9" stroke-dasharray="1 26"/>
+  </g>
+  <!-- Heizkörper -->
+  <rect x="364" y="164" width="104" height="208" rx="20" fill="rgba(0,0,0,.35)" transform="translate(0,5)"/>
+  <rect x="364" y="164" width="104" height="208" rx="20" fill="url(#rad)"/>
+  <g stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round">
+    <line x1="390" y1="186" x2="390" y2="350"/><line x1="416" y1="186" x2="416" y2="350"/><line x1="442" y1="186" x2="442" y2="350"/>
+  </g>
+  <!-- Außeneinheit -->
+  <rect x="56" y="96" width="256" height="320" rx="44" fill="url(#body)"/>
+  <rect x="56" y="96" width="256" height="320" rx="44" fill="none" stroke="#94a3b8" stroke-width="4"/>
+  <path d="M100,96 h168 a44,44 0 0 1 44,44 v-14 h-256 v14 a44,44 0 0 1 44,-44z" fill="#0ea5e9"/>
+  <circle cx="184" cy="268" r="104" fill="#e2e8f0" stroke="#94a3b8" stroke-width="6"/>
+  <circle cx="184" cy="268" r="92" fill="url(#fan)"/>
+  <g transform="translate(184,268)">
+    <g fill="#e2e8f0">
+      <path d="M0,0 C17,-21 66,-31 82,-9 C56,0 28,7 0,0 Z"/>
+      <path d="M0,0 C17,-21 66,-31 82,-9 C56,0 28,7 0,0 Z" transform="rotate(72)"/>
+      <path d="M0,0 C17,-21 66,-31 82,-9 C56,0 28,7 0,0 Z" transform="rotate(144)"/>
+      <path d="M0,0 C17,-21 66,-31 82,-9 C56,0 28,7 0,0 Z" transform="rotate(216)"/>
+      <path d="M0,0 C17,-21 66,-31 82,-9 C56,0 28,7 0,0 Z" transform="rotate(288)"/>
+    </g>
+    <circle r="15" fill="#64748b"/>
+  </g>
+</svg>

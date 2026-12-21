@@ -1,8 +1,10 @@
+<img src="images/icon.png" alt="Heatpump Duo Card" width="96" align="right">
+
 # Heatpump Duo Card
 
 Animiertes Hydraulikschema für Wärmepumpen mit **Außen- und Inneneinheit** (z. B. Buderus/Bosch über EMS-ESP).
-Zeigt die Verbindungsleitungen mit ihren Fühlern, die Bauteile der Inneneinheit, den Warmwasserspeicher mit zwei Fühlern
-und den Heizkreis – mit fließendem Wasser, drehendem Lüfter und Temperaturfarben.
+Zeigt die Verbindungsleitungen mit ihren Fühlern, die Bauteile der Inneneinheit, den Warmwasserspeicher mit Heizwendel,
+den Heizkreis und den Kältekreis – mit fließendem Wasser, drehendem Lüfter und Temperaturfarben.
 
 ![Heizen](images/heat.png)
 
