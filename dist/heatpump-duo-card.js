@@ -72,11 +72,11 @@ function sensor(id, x, y, side, name) {
   const pos = { t: [0, -9, "middle", 0, -19], b: [0, 16, "middle", 0, 25], l: [-8, 3.5, "end", -8, -7] }[side];
   return `<g class="sens" transform="translate(${x},${y})"><circle r="4" class="s-dot"/>
     <text class="s-val" id="${id}" x="${pos[0]}" y="${pos[1]}" text-anchor="${pos[2]}"></text>
-    ${name ? `<text class="s-name" x="${pos[3]}" y="${pos[4]}" text-anchor="${pos[2]}">${name}</text>` : ""}</g>`;
+    ${name ? `<text class="s-name nm" x="${pos[3]}" y="${pos[4]}" text-anchor="${pos[2]}">${name}</text>` : ""}</g>`;
 }
 const pump = (id, x, y, lbl, ly) => `<g class="pump" id="${id}" transform="translate(${x},${y})">
   <circle r="9" class="pu-bg"/><circle r="6.2" class="pu-ring"/><g class="pu-rot"><path d="M0,-4.6 L4,2.4 L-4,2.4 Z" class="pu-tri"/></g>
-  <text y="${ly}" class="c-lbl" text-anchor="middle">${lbl}</text></g>`;
+  <text y="${ly}" class="c-lbl nm" text-anchor="middle">${lbl}</text></g>`;
 
 const ICON = {
   pv: `<circle r="3.6"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="0" y1="-5.8" x2="0" y2="-7.6" transform="rotate(${a})"/>`).join("")}`,
@@ -137,12 +137,12 @@ function schematic(keys) {
   <!-- Rohre (in Fließrichtung gezeichnet) -->
   ${pipe("p_tc0", "M254,306 L152,306")}
   ${pipe("p_buf_ret", "M254,240 L254,306")}
-  ${pipe("p_dhw_ret", "M452,150 L452,306 L254,306")}
+  ${pipe("p_dhw_ret", "M454,150 L454,306 L254,306")}
   ${pipe("p_hc_ret", "M344,272 L316,272 L316,228 L286,228")}
   ${pipe("p_hc_flow", "M286,178 L334,178 L334,214 L344,214")}
   ${pipe("p_tc1", "M152,140 L254,140")}
   ${pipe("p_to_buf", "M254,140 L254,160")}
-  ${pipe("p_to_dhw", "M254,140 L392,140")}
+  ${pipe("p_to_dhw", "M254,140 L376,140 L376,24 L392,24")}
 
   <!-- Außeneinheit -->
   <g class="odu">
@@ -174,19 +174,19 @@ function schematic(keys) {
 
   <!-- Inneneinheit: Bauteile -->
   <g id="aux" transform="translate(204,140)"><circle r="14" fill="url(#glowG)" class="aux-glow"/><path d="M-11,0 l2.75,-4.5 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,4.5" class="aux"/><text x="-18" y="17" class="c-lbl" id="l-aux">Heizstab</text></g>
-  <g id="vw1" transform="translate(254,140)"><circle r="8.5" class="v-body"/><path id="v-ind" d="" class="v-ind"/><circle r="2" class="v-hub"/><text y="-12" text-anchor="middle" class="c-lbl">VW1</text></g>
+  <g id="vw1" transform="translate(254,140)"><circle r="8.5" class="v-body"/><path id="v-ind" d="" class="v-ind"/><circle r="2" class="v-hub"/><text y="-12" text-anchor="middle" class="c-lbl nm">VW1</text></g>
   <g filter="url(#sh)"><rect x="222" y="160" width="64" height="80" rx="11" fill="url(#bufG)" class="buf"/></g>
   <rect x="222" y="160" width="64" height="80" rx="11" fill="url(#gloss)"/>
-  <text x="254" y="200" text-anchor="middle" class="buf-t" id="l-buf"></text>
-  <text x="254" y="185" text-anchor="middle" class="buf-s">T0</text>
-  <text x="254" y="213" text-anchor="middle" class="buf-s" id="l-bufname"></text>
+  <text x="254" y="204" text-anchor="middle" class="buf-t" id="l-buf"></text>
+  <text x="254" y="185" text-anchor="middle" class="buf-s nm">T0</text>
+  <text x="254" y="213" text-anchor="middle" class="buf-s nm" id="l-bufname"></text>
   ${pump("pc0", 212, 306, "PC0", -14)}
   ${pump("pc1", 304, 178, "PC1", -14)}
 
   <!-- Fühler -->
   ${sensor("s-tc3", 168, 140, "t", "TC3")}
   <g class="sens" transform="translate(225,140)"><circle r="4" class="s-dot"/>
-    <text class="s-name" x="0" y="-17" text-anchor="middle">TC1</text>
+    <text class="s-name nm" x="0" y="-17" text-anchor="middle">TC1</text>
     <text class="s-val" id="s-tc1" x="0" y="-8" text-anchor="middle"></text></g>
   ${sensor("s-tc0", 168, 306, "b", "TC0")}
   ${sensor("s-hcf", 334, 205, "l", "VORLAUF")}
@@ -197,7 +197,7 @@ function schematic(keys) {
     <rect x="392" y="14" width="76" height="136" rx="11" class="tank-glow"/>
     <g filter="url(#sh)"><rect x="392" y="14" width="76" height="136" rx="11" fill="url(#dhwG)" class="tank"/></g>
     <rect x="392" y="14" width="76" height="136" rx="11" fill="url(#gloss)"/>
-    <g class="coil">${[0, 1, 2, 3].map((i) => `<path d="M402,${88 + i * 10} q26,6 56,-2"/>`).join("")}</g>
+    <g class="coilp">${pipe("p_coil", "M392,24 L404,24 C404,25.8 456,25.8 456,36.2 C456,38.1 404,38.1 404,48.4 C404,50.3 456,50.3 456,60.7 C456,62.5 404,62.5 404,72.9 C404,74.7 456,74.7 456,85.1 C456,86.9 404,86.9 404,97.3 C404,99.2 456,99.2 456,109.6 C456,111.4 404,111.4 404,121.8 C404,123.6 456,123.6 456,134.0 L454,134.0 L454,150")}</g>
     <g class="bub" clip-path="url(#tankClip)">${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${404 + i * 10}" cy="132" r="${1.2 + (i % 3) * 0.5}" style="animation-delay:${(i * 0.45).toFixed(2)}s"/>`).join("")}</g>
     <text x="430" y="31" text-anchor="middle" class="tank-s">Warmwasser</text>
     <text x="430" y="53" text-anchor="middle" class="tank-t" id="l-dhw"></text>
@@ -363,8 +363,9 @@ text{font-family:var(--primary-font-family,Roboto,sans-serif)}
 .tank-t{font-size:15px;font-weight:700;fill:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .tank-s{font-size:7.3px;font-weight:600;fill:rgba(255,255,255,.92);filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .tank-b{font-size:8.5px;font-weight:700;fill:#fff;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.5))}
-.coil path{fill:none;stroke:rgba(255,255,255,.3);stroke-width:2.2;stroke-linecap:round;transition:stroke .8s}
-.dhwmode .coil path{stroke:rgba(255,240,200,.95);filter:url(#gl)}
+#sc:not(.labels) .nm{display:none}
+.coilp .ps{stroke-width:4.6;stroke:rgba(0,0,0,.18)}.coilp .pt{stroke-width:3.2}.coilp .pg{display:none}.coilp .pf{stroke-width:1.5;stroke-dasharray:1 8}
+.coilp .pipe.off .pt{opacity:.4;stroke:#fff}
 .bub circle{fill:rgba(255,255,255,.8);opacity:0}
 .dhwmode .bub circle{animation:rise 3s ease-in infinite}
 @keyframes rise{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-64px);opacity:0}}
@@ -471,7 +472,7 @@ class HeatpumpDuoCard extends HTMLElement {
     const sc = $("sc");
     const ice = this._n("icing");
     const icef = ice == null ? 0 : Math.max(0, Math.min(1, ice / 100));
-    sc.className = [rev && "defrost", !run && "stop", toD && "dhwmode", pc1on && "hcon", aux > 0 && "auxon", ice != null && "has-ice", icef >= 0.85 && !rev && "ice-high"].filter(Boolean).join(" ");
+    sc.className = [this._c.labels && "labels", rev && "defrost", !run && "stop", toD && "dhwmode", pc1on && "hcon", aux > 0 && "auxon", ice != null && "has-ice", icef >= 0.85 && !rev && "ice-high"].filter(Boolean).join(" ");
     if (ice != null) {
       sc.style.setProperty("--ice", (icef * 0.9).toFixed(2));
       sc.style.setProperty("--igc", icef < 0.5 ? "#7dd3fc" : icef < 0.85 ? "#38bdf8" : "#0284c7");
@@ -503,6 +504,7 @@ class HeatpumpDuoCard extends HTMLElement {
     P("p_buf_ret", cold(tc0), pc0on && !toD);
     P("p_to_dhw", warm(tc1), pc0on && toD);
     P("p_dhw_ret", cold(tc0), pc0on && toD);
+    P("p_coil", warm(tc1), pc0on && toD);
     $("p_hc_flow").classList.remove("rev"); $("p_hc_ret").classList.remove("rev");
     ["p_hc_flow", "p_hc_ret"].forEach((id, i) => { const g = $(id); g.style.setProperty("--c", i ? cold(hr ?? tc0) : warm(hf)); g.classList.toggle("on", pc1on); g.classList.toggle("off", !pc1on); });
     $("v-ind").setAttribute("d", toD ? "M-6,0 L6,0" : "M-6,0 L0,0 L0,6");
