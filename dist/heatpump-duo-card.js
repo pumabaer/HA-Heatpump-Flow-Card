@@ -418,9 +418,9 @@ class HeatpumpDuoCard extends HTMLElement {
     const vol = this._c.buffer_volume;
     txt("l-bufname", `Puffer${vol ? ` · ${vol} l` : ""}`);
     txt("l-dhw", this._T(dhw));
-    txt("l-dhwbot", dhwB != null ? `unten ${this._T(dhwB)}` : "");
+    txt("l-dhwbot", dhwB != null ? this._T(dhwB) : "");
     const dt = this._n("dhw_target");
-    txt("l-dhwset", [dhwB != null ? "oben" : "", dt != null ? `Soll ${dt.toFixed(0)} °C` : ""].filter(Boolean).join(" · "));
+    txt("l-dhwset", dt != null ? `Soll ${dt.toFixed(0)} °C` : "");
     const rt = this._n("room_temp"), rs = this._n("room_target"), hs = this._n("hc_target");
     txt("l-room", rt != null ? `Räume ${this._T(rt)}` : "");
     txt("l-roomset", [rs != null ? `Soll ${this._d(rs, 1)} °C` : "", hs != null ? `VL-Soll ${hs.toFixed(0)} °C` : ""].filter(Boolean).join(" · "));
