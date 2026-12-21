@@ -87,10 +87,10 @@ Ab 85 % pulsiert die Skala – die nächste Abtauung steht an.
 | `pump_primary` | Primärpumpe PC0 (% oder an/aus) | `sensor.boiler_circulation_pump_speed` |
 | `pump_hc` | Heizkreispumpe PC1 | `binary_sensor.boiler_pc1` |
 | `valve_dhw` | Umschaltventil VW1 auf Warmwasser | `binary_sensor.boiler_dhw_3_way_valve_active` |
-| `tc1` / `tc0` | Vor-/Rücklauf Verbindungsleitung | `sensor.boiler_heat_carrier_forward_tc1` / `sensor.boiler_heat_carrier_return_tc0` |
-| `tc3` / `evap` | Verflüssiger / Verdampfer | `sensor.boiler_condenser_temperature_tc3` / `sensor.boiler_low_pressure_side_temperature_pl1` |
-| `t0` | Vorlauf nach Puffer | `sensor.boiler_current_flow_temperature` |
-| `hc_flow` / `hc_return` / `hc_target` | Heizkreis Vor-/Rücklauf, Vorlauf-Soll | `sensor.boiler_current_flow_temperature` / `sensor.boiler_return_temperature` / `number.boiler_selected_flow_temperature` |
+| `tc1` / `tc0` | Vorlauf nach Heizstab (Inneneinheit) / Rücklauf zur Außeneinheit | `sensor.boiler_heat_carrier_forward_tc1` / `sensor.boiler_heat_carrier_return_tc0` |
+| `tc3` / `evap` | Vorlauf von der Außeneinheit (Verflüssiger) / Verdampfer | `sensor.boiler_condenser_temperature_tc3` / `sensor.boiler_low_pressure_side_temperature_pl1` |
+| `t0` | Vorlauf an Puffer / hydraulischer Weiche | `sensor.boiler_current_flow_temperature` |
+| `hc_flow` / `hc_return` / `hc_target` | Heizkreis Vor-/Rücklauf (Anlegefühler am Rohr, optional), Vorlauf-Soll | `sensor.boiler_current_flow_temperature` / – / `number.boiler_selected_flow_temperature` |
 | `dhw_temp` / `dhw_temp_bottom` / `dhw_target` | Speicher (oben) / Speicher unten (optional) / Soll | `sensor.boiler_dhw_current_intern_temperature` / – / `number.boiler_dhw_selected_temperature` |
 | `room_temp` / `room_target` | Raumtemperatur / Soll | `sensor.thermostat_hc1_current_room_temperature` / `number.thermostat_hc1_selected_room_temperature` |
 | `outside` / `air_inlet` | Außentemperatur / Luft-Eintritt | `sensor.boiler_outside_temperature` / `sensor.boiler_air_inlet_temperature_tl2` |

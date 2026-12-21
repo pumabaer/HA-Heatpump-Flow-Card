@@ -21,7 +21,6 @@ const PRESET = {
   evap: "sensor.boiler_low_pressure_side_temperature_pl1",
   t0: "sensor.boiler_current_flow_temperature",
   hc_flow: "sensor.boiler_current_flow_temperature",
-  hc_return: "sensor.boiler_return_temperature",
   hc_target: "number.boiler_selected_flow_temperature",
   dhw_temp: "sensor.boiler_dhw_current_intern_temperature",
   dhw_target: "number.boiler_dhw_selected_temperature",
@@ -173,7 +172,10 @@ function schematic(keys) {
   ${pump("pc1", 304, 178, "PC1", -14)}
 
   <!-- Fühler -->
-  ${sensor("s-tc1", 168, 140, "t", "TC1")}
+  ${sensor("s-tc3", 168, 140, "t", "TC3")}
+  <g class="sens" transform="translate(232,140)"><circle r="4" class="s-dot"/>
+    <text class="s-name" x="-29" y="22" text-anchor="middle">TC1</text>
+    <text class="s-val" id="s-tc1" x="-29" y="32" text-anchor="middle"></text></g>
   ${sensor("s-tc0", 168, 306, "b", "TC0")}
   ${sensor("s-hcf", 334, 205, "l", "VORLAUF")}
   ${sensor("s-hcr", 316, 256, "l", "RÜCKLAUF")}
@@ -428,7 +430,7 @@ class HeatpumpDuoCard extends HTMLElement {
     P("p_to_dhw", warm(tc1), pc0on && toD);
     P("p_dhw_ret", cold(tc0), pc0on && toD);
     $("p_hc_flow").classList.remove("rev"); $("p_hc_ret").classList.remove("rev");
-    ["p_hc_flow", "p_hc_ret"].forEach((id, i) => { const g = $(id); g.style.setProperty("--c", i ? cold(hr) : warm(hf)); g.classList.toggle("on", pc1on); g.classList.toggle("off", !pc1on); });
+    ["p_hc_flow", "p_hc_ret"].forEach((id, i) => { const g = $(id); g.style.setProperty("--c", i ? cold(hr ?? tc0) : warm(hf)); g.classList.toggle("on", pc1on); g.classList.toggle("off", !pc1on); });
     $("v-ind").setAttribute("d", toD ? "M-6,0 L6,0" : "M-6,0 L0,0 L0,6");
     $("pc0").classList.toggle("on", pc0on);
     $("pc1").classList.toggle("on", pc1on);
@@ -438,8 +440,9 @@ class HeatpumpDuoCard extends HTMLElement {
     $("dhwTop").setAttribute("stop-color", warm(dhw));
     $("dhwBot").setAttribute("stop-color", dhwB != null ? (dhwB < 35 ? cold(dhwB) : warm(dhwB)) : warm(dhw)); // ohne unteren Fühler einfarbig
     $("radA").setAttribute("stop-color", warm(hf));
-    $("radB").setAttribute("stop-color", cold(hr));
+    $("radB").setAttribute("stop-color", cold(hr ?? tc0));
 
+    txt("s-tc3", this._T(this._n("tc3") ?? tc1));
     txt("s-tc1", this._T(tc1));
     txt("s-tc0", this._T(tc0));
     txt("s-hcf", this._T(hf));
@@ -456,9 +459,9 @@ class HeatpumpDuoCard extends HTMLElement {
     txt("l-room", rt != null ? `Räume ${this._T(rt)}` : "");
     txt("l-roomset", [rs != null ? `Soll ${this._d(rs, 1)} °C` : "", hs != null ? `VL-Soll ${hs.toFixed(0)} °C` : ""].filter(Boolean).join(" · "));
 
-    const ev = this._n("evap"), tc3 = this._n("tc3"), air = this._n("air_inlet");
+    const ev = this._n("evap"), air = this._n("air_inlet");
     txt("l-comp", comp != null ? `Verdichter ${Math.round(comp)} %` + (aux ? ` · Heizstab ${Math.round(aux)} %` : "") : "");
-    txt("l-ref", ev != null || tc3 != null ? `Verdampfer ${this._T(ev)} · TC3 ${this._T(tc3)}` : "");
+    txt("l-ref", ev != null ? `Verdampfer ${this._T(ev)}` : "");
     txt("l-air", air != null ? `Luft-Eintritt ${this._T(air)}` : "");
     const cop = power && heat && power > 50 ? heat / power : null;
     txt("l-cop", cop ? `COP ${this._d(cop, 1)}` : "");
