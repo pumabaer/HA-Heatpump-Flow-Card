@@ -1,51 +1,42 @@
-# Heatpump Iso Card
+# Heatpump Duo Card
 
-Isometrische, animierte Lovelace-Karte für Wärmepumpen in Home Assistant.
-Außeneinheit, 3-Wege-Ventil, Warmwasserspeicher, Heizkörper und Haus in einer 2,5D-Ansicht – mit fließendem Wasser,
-drehendem Lüfter und Temperaturfarben.
+Animiertes Hydraulikschema für Wärmepumpen mit **Außen- und Inneneinheit** (z. B. Buderus/Bosch über EMS-ESP).
+Zeigt die Verbindungsleitungen mit ihren Fühlern, die Bauteile der Inneneinheit, den Warmwasserspeicher mit zwei Fühlern
+und den Heizkreis – mit fließendem Wasser, drehendem Lüfter und Temperaturfarben.
 
 ![Heizen](images/heat.png)
 
-| Warmwasser | Abtauen | Hell |
+| Warmwasser | Abtauen | Aus |
 |---|---|---|
-| ![Warmwasser](images/dhw.png) | ![Abtauen](images/defrost.png) | ![Hell](images/light.png) |
+| ![Warmwasser](images/dhw.png) | ![Abtauen](images/defrost.png) | ![Aus](images/idle.png) |
 
 ## Was die Karte zeigt
 
-- **Wasser in den Rohren** fließt sichtbar; die Geschwindigkeit folgt der Pumpe. Vorlauf in warmen, Rücklauf in kalten Farben, abhängig von der Temperatur.
-- **3-Wege-Ventil** schaltet sichtbar zwischen Heizkreis und Warmwasser; nur der aktive Weg ist animiert.
-- **Lüfter** der Außeneinheit dreht schneller, je stärker der Verdichter moduliert.
-- **Abtauen**: Außeneinheit vereist, Lüfter steht, der Kreislauf läuft rückwärts.
-- **Warmwasserspeicher** mit Temperaturschichtung; beim Laden glüht die Heizwendel und es steigen Blasen auf.
-- **Heizkörper** mit Farbverlauf Vorlauf → Rücklauf und warmer Luft darüber, **Haus** mit Raumtemperatur und Soll.
-- **PV / Akku / Netz** mit Stromfluss zur Wärmepumpe.
-- Kopfzeile mit Strom, Wärme, COP jetzt und Außentemperatur, darunter frei wählbare Kacheln.
+- **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in %, Verdampfer/TC3, Luft-Eintritt und COP live.
+- **Verbindungsleitungen** außen ↔ innen mit **TC1 (Vorlauf)** und **TC0 (Rücklauf)**.
+- **Inneneinheit** mit Heizstab (glüht, wenn er läuft), Umschaltventil **VW1**, **Pufferspeicher** mit T0, Primärpumpe **PC0** und Heizkreispumpe **PC1**.
+- **Warmwasserspeicher** mit Fühler oben und unten, Farbverlauf zwischen beiden Temperaturen, Soll; beim Laden glüht die Wendel.
+- **Heizkreis** mit Vor-/Rücklauf, Heizkörper oben warm, unten kalt, warme Luft darüber; Raumtemperatur, Raum- und Vorlauf-Soll.
+- **Betriebsarten**: Heizen (VW1 → Puffer), Warmwasser (VW1 → Speicher), Abtauen (Außeneinheit vereist, Primärkreis läuft rückwärts), Aus.
+- **PV / Akku / Netz** mit Stromfluss zur Außeneinheit, oben Strom, Wärme, COP und Außentemperatur, unten frei wählbare Kacheln.
 
-Läuft ohne Build-Schritt und ohne externe Bibliotheken (reines SVG + CSS), Hell- und Dunkelmodus, `prefers-reduced-motion` wird beachtet.
+Reines SVG + CSS ohne externe Bibliotheken, Hell- und Dunkelmodus, `prefers-reduced-motion` wird beachtet.
 
 ## Installation
 
-**Marketplace / HACS:** Repository `https://github.com/pumabaer/ha-heatpump-flow-card` als benutzerdefiniertes Repository (Typ *Dashboard*) hinzufügen und installieren.
+**Marketplace / HACS:** `https://github.com/pumabaer/ha-heatpump-flow-card` als benutzerdefiniertes Repository (Typ *Dashboard*) hinzufügen und installieren.
 
-**Manuell:** `dist/heatpump-iso-card.js` nach `/config/www/` kopieren und als Dashboard-Ressource (`/local/heatpump-iso-card.js`, Typ *JavaScript-Modul*) eintragen.
+**Manuell:** `dist/heatpump-duo-card.js` nach `/config/www/` kopieren und als Dashboard-Ressource (`/local/heatpump-duo-card.js`, *JavaScript-Modul*) eintragen.
 
 ## Konfiguration
 
-Minimal (EMS-ESP, Buderus/Bosch mit Standard-Entitätsnamen):
+Ohne Angaben werden die Standard-Entitäten von EMS-ESP verwendet. Eigene Entitäten überschreiben sie einzeln:
 
 ```yaml
-type: custom:heatpump-iso-card
-preset: emsesp
-```
-
-Mit eigenen Entitäten und Kacheln:
-
-```yaml
-type: custom:heatpump-iso-card
-preset: emsesp
+type: custom:heatpump-duo-card
 title: Wärmepumpe
 entities:
-  power: sensor.warmepumpe_gesamt          # gemessener Strom (W oder kW)
+  power: sensor.warmepumpe_strom          # gemessener Strom (W oder kW)
   hc_flow: sensor.heizkreis_vorlauf
   hc_return: sensor.heizkreis_rucklauf
   pv: sensor.pv_leistung
@@ -60,39 +51,27 @@ tiles:
     name: Strom heute
 ```
 
-### Optionen
-
-| Option | Beschreibung | Standard |
-|---|---|---|
-| `preset` | `emsesp` oder `none` | `emsesp` |
-| `title` | Überschrift, `""` blendet sie aus | „Wärmepumpe“ |
-| `language` | `de` oder `en` | `de` |
-| `entities` | Entitäten (siehe unten), überschreiben das Preset | – |
-| `status_map` | eigene Schlüsselwörter je Modus, z. B. `{ dhw: ["WW"], defrost: ["Abtau"] }` | – |
-| `tiles` | Liste mit `entity`, `name`, optional `unit`, `decimals` | – |
-
 ### Entitäten
 
 | Schlüssel | Bedeutung | EMS-ESP-Standard |
 |---|---|---|
-| `status` | Betriebsart als Text (Heizen, Warmwasser, Abtauen …) | `sensor.boiler_compressor_activity` |
-| `power` | elektrische Leistung | `sensor.boiler_compressor_current_power` |
-| `heat_output` | Wärmeleistung | `sensor.boiler_compressor_power_output` |
-| `compressor` | Verdichterdrehzahl in % | `sensor.boiler_compressor_speed` |
-| `pump` | Pumpe in % oder an/aus | `sensor.boiler_circulation_pump_speed` |
-| `valve_dhw` | 3-Wege-Ventil auf Warmwasser | `binary_sensor.boiler_dhw_3_way_valve_active` |
-| `flow` / `return` | Vor-/Rücklauf der Wärmepumpe | `sensor.boiler_heat_carrier_forward_tc1` / `…_return_tc0` |
-| `hc_flow` / `hc_return` | Vor-/Rücklauf Heizkreis | `sensor.boiler_current_flow_temperature` / `sensor.boiler_return_temperature` |
-| `hc_target` | Soll-Vorlauf | `number.boiler_selected_flow_temperature` |
-| `dhw_temp` / `dhw_temp_bottom` | Speicher oben / unten | `sensor.boiler_dhw_current_intern_temperature` / – |
-| `dhw_target` | Warmwasser-Soll | `number.boiler_dhw_selected_temperature` |
+| `status` | Betriebsart als Text | `sensor.boiler_compressor_activity` |
+| `power` / `heat_output` | elektrische / thermische Leistung | `sensor.boiler_compressor_current_power` / `sensor.boiler_compressor_power_output` |
+| `compressor` | Verdichterdrehzahl % | `sensor.boiler_compressor_speed` |
+| `pump_primary` | Primärpumpe PC0 (% oder an/aus) | `sensor.boiler_circulation_pump_speed` |
+| `pump_hc` | Heizkreispumpe PC1 | `binary_sensor.boiler_pc1` |
+| `valve_dhw` | Umschaltventil VW1 auf Warmwasser | `binary_sensor.boiler_dhw_3_way_valve_active` |
+| `tc1` / `tc0` | Vor-/Rücklauf Verbindungsleitung | `sensor.boiler_heat_carrier_forward_tc1` / `sensor.boiler_heat_carrier_return_tc0` |
+| `tc3` / `evap` | Verflüssiger / Verdampfer | `sensor.boiler_condenser_temperature_tc3` / `sensor.boiler_low_pressure_side_temperature_pl1` |
+| `t0` | Vorlauf nach Puffer | `sensor.boiler_current_flow_temperature` |
+| `hc_flow` / `hc_return` / `hc_target` | Heizkreis Vor-/Rücklauf, Vorlauf-Soll | `sensor.boiler_current_flow_temperature` / `sensor.boiler_return_temperature` / `number.boiler_selected_flow_temperature` |
+| `dhw_temp` / `dhw_temp_bottom` / `dhw_target` | Speicher oben / unten / Soll | `sensor.boiler_dhw_current_intern_temperature` / `sensor.boiler_dhw_current_extern_temperature` / `number.boiler_dhw_selected_temperature` |
 | `room_temp` / `room_target` | Raumtemperatur / Soll | `sensor.thermostat_hc1_current_room_temperature` / `number.thermostat_hc1_selected_room_temperature` |
-| `outside` | Außentemperatur | `sensor.boiler_outside_temperature` |
-| `air_inlet` | Lufteintritt | `sensor.boiler_air_inlet_temperature_tl2` |
-| `aux_heater` | Heizstab in % | `sensor.boiler_aux_heater_level` |
-| `pv` / `battery` / `grid` | Leistungen für die Stromquellen | – |
+| `outside` / `air_inlet` | Außentemperatur / Luft-Eintritt | `sensor.boiler_outside_temperature` / `sensor.boiler_air_inlet_temperature_tl2` |
+| `aux_heater` | Heizstab % | `sensor.boiler_aux_heater_level` |
+| `pv` / `battery` / `grid` | Leistungen der Stromquellen | – |
 
-Tippen auf die Karte öffnet den Verlauf des Status, Tippen auf eine Kachel den der jeweiligen Entität.
+Tippen auf das Schema öffnet den Status, Tippen auf eine Kachel die jeweilige Entität.
 
 ## Danke
 
