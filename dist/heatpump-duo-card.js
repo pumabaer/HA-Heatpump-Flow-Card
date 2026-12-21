@@ -563,8 +563,20 @@ class HeatpumpDuoCard extends HTMLElement {
     }
 
     const consuming = (power ?? (run ? 1000 : 0)) > 50;
+    /* Anteil der Wärmepumpe je Quelle: zuerst PV, dann Akku, Rest aus dem Netz.
+       Die Quellsensoren messen meist das ganze Haus – angezeigt wird nur, was davon in die Wärmepumpe geht. */
+    const share = {};
+    if (power != null) {
+      let rest = Math.max(0, power);
+      this._src.forEach((k) => {
+        const v = this._n(k);
+        if (v == null) { share[k] = null; return; }
+        share[k] = Math.min(Math.max(0, v), rest);
+        rest -= share[k];
+      });
+    }
     this._src.forEach((k) => {
-      const v = this._n(k), on = (v || 0) > 20;
+      const v = power != null ? share[k] : this._n(k), on = (v || 0) > 20;
       txt(`v-${k}`, this._W(v));
       $(`src-${k}`).classList.toggle("on", on);
       $(`f-${k}`).classList.toggle("on", on && consuming);

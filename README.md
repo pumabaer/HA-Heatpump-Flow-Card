@@ -69,6 +69,7 @@ tiles:
 | `refrigerant` | `false` blendet den Kältekreis aus (Standard: anzeigen, wenn die Fühler vorhanden sind) |
 
 PV, Akku und Netz erscheinen nur, wenn die jeweilige Entität eingetragen ist.
+Angezeigt wird jeweils der Anteil, der in die Wärmepumpe geht (`power`): zuerst aus PV, dann aus dem Akku, der Rest aus dem Netz. So passt die Summe immer zu „Strom“, auch wenn die Sensoren das ganze Haus messen.
 
 ### Vereisung (optional)
 
