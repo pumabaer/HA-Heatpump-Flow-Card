@@ -24,7 +24,6 @@ const PRESET = {
   hc_return: "sensor.boiler_return_temperature",
   hc_target: "number.boiler_selected_flow_temperature",
   dhw_temp: "sensor.boiler_dhw_current_intern_temperature",
-  dhw_temp_bottom: "sensor.boiler_dhw_current_extern_temperature",
   dhw_target: "number.boiler_dhw_selected_temperature",
   room_temp: "sensor.thermostat_hc1_current_room_temperature",
   room_target: "number.thermostat_hc1_selected_room_temperature",
@@ -437,7 +436,7 @@ class HeatpumpDuoCard extends HTMLElement {
     $("bufTop").setAttribute("stop-color", warm(t0));
     $("bufBot").setAttribute("stop-color", cold(hr ?? tc0));
     $("dhwTop").setAttribute("stop-color", warm(dhw));
-    $("dhwBot").setAttribute("stop-color", dhwB != null ? (dhwB < 35 ? cold(dhwB) : warm(dhwB)) : warm(dhw != null ? dhw - 8 : null));
+    $("dhwBot").setAttribute("stop-color", dhwB != null ? (dhwB < 35 ? cold(dhwB) : warm(dhwB)) : warm(dhw)); // ohne unteren Fühler einfarbig
     $("radA").setAttribute("stop-color", warm(hf));
     $("radB").setAttribute("stop-color", cold(hr));
 

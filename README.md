@@ -19,7 +19,7 @@ Auch im hellen Design:
 - **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in %, Verdampfer/TC3, Luft-Eintritt und COP live.
 - **Verbindungsleitungen** außen ↔ innen mit **TC1 (Vorlauf)** und **TC0 (Rücklauf)**.
 - **Inneneinheit** mit Heizstab (glüht, wenn er läuft), Umschaltventil **VW1**, **Pufferspeicher** mit T0, Primärpumpe **PC0** und Heizkreispumpe **PC1**.
-- **Warmwasserspeicher** mit Fühler oben und unten, Farbverlauf zwischen beiden Temperaturen, Soll; beim Laden glüht die Wendel.
+- **Warmwasserspeicher** mit Temperatur und Soll; mit optionalem zweiten Fühler unten zusätzlich ein Farbverlauf zwischen beiden Werten. Beim Laden glüht die Wendel.
 - **Heizkreis** mit Vor-/Rücklauf, Heizkörper oben warm, unten kalt, warme Luft darüber; Raumtemperatur, Raum- und Vorlauf-Soll.
 - **Betriebsarten**: Heizen (VW1 → Puffer), Warmwasser (VW1 → Speicher), Abtauen (Außeneinheit vereist, Primärkreis läuft rückwärts), Aus.
 - **PV / Akku / Netz** (optional) mit Stromfluss zur Außeneinheit, oben Strom, Wärme, COP und Außentemperatur, unten frei wählbare Kacheln.
@@ -91,7 +91,7 @@ Ab 85 % pulsiert die Skala – die nächste Abtauung steht an.
 | `tc3` / `evap` | Verflüssiger / Verdampfer | `sensor.boiler_condenser_temperature_tc3` / `sensor.boiler_low_pressure_side_temperature_pl1` |
 | `t0` | Vorlauf nach Puffer | `sensor.boiler_current_flow_temperature` |
 | `hc_flow` / `hc_return` / `hc_target` | Heizkreis Vor-/Rücklauf, Vorlauf-Soll | `sensor.boiler_current_flow_temperature` / `sensor.boiler_return_temperature` / `number.boiler_selected_flow_temperature` |
-| `dhw_temp` / `dhw_temp_bottom` / `dhw_target` | Speicher oben / unten / Soll | `sensor.boiler_dhw_current_intern_temperature` / `sensor.boiler_dhw_current_extern_temperature` / `number.boiler_dhw_selected_temperature` |
+| `dhw_temp` / `dhw_temp_bottom` / `dhw_target` | Speicher (oben) / Speicher unten (optional) / Soll | `sensor.boiler_dhw_current_intern_temperature` / – / `number.boiler_dhw_selected_temperature` |
 | `room_temp` / `room_target` | Raumtemperatur / Soll | `sensor.thermostat_hc1_current_room_temperature` / `number.thermostat_hc1_selected_room_temperature` |
 | `outside` / `air_inlet` | Außentemperatur / Luft-Eintritt | `sensor.boiler_outside_temperature` / `sensor.boiler_air_inlet_temperature_tl2` |
 | `aux_heater` | Heizstab % | `sensor.boiler_aux_heater_level` |
