@@ -3,7 +3,7 @@
  * https://github.com/pumabaer/ha-heatpump-flow-card
  * MIT License
  */
-const CARD_VERSION = "2026.12.5";
+const CARD_VERSION = "2026.12.6";
 const TAG = "heatpump-duo-card";
 
 /* Standard-Entitätsnamen von EMS-ESP (Buderus/Bosch/Nefit …) – jede lässt sich in der Konfiguration überschreiben */
