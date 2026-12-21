@@ -132,7 +132,7 @@ function schematic(keys) {
   <!-- Inneneinheit (Gehäuse liegt unter den Rohren) -->
   <rect x="184" y="98" width="140" height="218" rx="12" fill="url(#iduG)" class="idu-body" filter="url(#sh)"/>
   <rect x="244" y="102" width="20" height="3" rx="1.5" class="idu-led"/>
-  <text x="254" y="116" text-anchor="middle" class="u-title i-title">Inneneinheit</text>
+  <text x="254" y="113" text-anchor="middle" class="u-title i-title">Inneneinheit</text>
 
   <!-- Rohre (in Fließrichtung gezeichnet) -->
   ${pipe("p_tc0", "M254,306 L152,306")}
@@ -173,20 +173,21 @@ function schematic(keys) {
   </g>
 
   <!-- Inneneinheit: Bauteile -->
-  <g id="aux" transform="translate(210,140)"><circle r="14" fill="url(#glowG)" class="aux-glow"/><path d="M-11,0 l2.75,-4.5 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,4.5" class="aux"/><text x="-23" y="-12" class="c-lbl" id="l-aux">Heizstab</text></g>
+  <g id="aux" transform="translate(204,140)"><circle r="14" fill="url(#glowG)" class="aux-glow"/><path d="M-11,0 l2.75,-4.5 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,4.5" class="aux"/><text x="-18" y="17" class="c-lbl" id="l-aux">Heizstab</text></g>
   <g id="vw1" transform="translate(254,140)"><circle r="8.5" class="v-body"/><path id="v-ind" d="" class="v-ind"/><circle r="2" class="v-hub"/><text y="-12" text-anchor="middle" class="c-lbl">VW1</text></g>
   <g filter="url(#sh)"><rect x="222" y="160" width="64" height="80" rx="11" fill="url(#bufG)" class="buf"/></g>
   <rect x="222" y="160" width="64" height="80" rx="11" fill="url(#gloss)"/>
   <text x="254" y="200" text-anchor="middle" class="buf-t" id="l-buf"></text>
+  <text x="254" y="185" text-anchor="middle" class="buf-s">T0</text>
   <text x="254" y="213" text-anchor="middle" class="buf-s" id="l-bufname"></text>
   ${pump("pc0", 212, 306, "PC0", -14)}
   ${pump("pc1", 304, 178, "PC1", -14)}
 
   <!-- Fühler -->
   ${sensor("s-tc3", 168, 140, "t", "TC3")}
-  <g class="sens" transform="translate(232,140)"><circle r="4" class="s-dot"/>
-    <text class="s-name" x="-29" y="22" text-anchor="middle">TC1</text>
-    <text class="s-val" id="s-tc1" x="-29" y="32" text-anchor="middle"></text></g>
+  <g class="sens" transform="translate(225,140)"><circle r="4" class="s-dot"/>
+    <text class="s-name" x="0" y="-17" text-anchor="middle">TC1</text>
+    <text class="s-val" id="s-tc1" x="0" y="-8" text-anchor="middle"></text></g>
   ${sensor("s-tc0", 168, 306, "b", "TC0")}
   ${sensor("s-hcf", 334, 205, "l", "VORLAUF")}
   ${sensor("s-hcr", 316, 256, "l", "RÜCKLAUF")}
