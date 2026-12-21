@@ -126,6 +126,16 @@ The refrigerant circuit appears as soon as at least two of these sensors exist; 
 
 Tapping the schematic opens the status, tapping a tile opens the respective entity.
 
+### Versions
+
+Version numbers follow the Home Assistant scheme **year.month.patch**, e.g. `2026.12.0`
+for the first version in December 2026 and `2026.12.1` for a fix in the same month.
+Every version is a GitHub release; the changes are listed in the release notes.
+
+### License
+
+[MIT](LICENSE)
+
 ### Thanks
 
 A big thank you to **[Sturmi77](https://github.com/Sturmi77)** for the
@@ -254,6 +264,17 @@ Der Kältekreis erscheint, sobald mindestens zwei dieser Fühler vorhanden sind;
 | `pv` / `battery` / `grid` | Leistungen der Stromquellen | – |
 
 Tippen auf das Schema öffnet den Status, Tippen auf eine Kachel die jeweilige Entität.
+
+### Versionen
+
+Die Versionsnummer folgt dem Schema von Home Assistant: **Jahr.Monat.Patch**,
+z. B. `2026.12.0` für die erste Version im Dezember 2026 und `2026.12.1` für eine
+Korrektur im selben Monat. Jede Version ist ein GitHub-Release; die Änderungen stehen
+in den Release-Notizen.
+
+### Lizenz
+
+[MIT](LICENSE)
 
 ### Danke
 
