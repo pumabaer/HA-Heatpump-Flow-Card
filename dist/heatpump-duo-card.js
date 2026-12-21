@@ -678,7 +678,7 @@ class HeatpumpDuoCardEditor extends HTMLElement {
       this.innerHTML = `<p style="margin:0 0 12px;color:var(--secondary-text-color);font-size:.9em"></p>`;
       this.firstChild.textContent = this._t("hint");
       this._f = document.createElement("ha-form");
-      this._f.computeLabel = (s) => this._t(s.name);
+      this._f.computeLabel = (s) => (s.name === "tiles" ? "" : this._t(s.name));
       this._f.computeHelper = (s) => {
         if (!(s.name in PRESET) && !REF_KEYS.includes(s.name) && !["pv", "battery", "grid", "icing", "hc_return", "dhw_temp_bottom"].includes(s.name)) return undefined;
         if (s.selector?.entity == null) return undefined;
