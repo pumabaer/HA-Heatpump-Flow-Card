@@ -162,7 +162,7 @@ function schematic(keys) {
   </g>
 
   <!-- Inneneinheit: Bauteile -->
-  <g id="aux" transform="translate(210,140)"><circle r="14" fill="url(#glowG)" class="aux-glow"/><path d="M-11,0 l2.75,-4.5 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,4.5" class="aux"/><text y="-12" text-anchor="middle" class="c-lbl">Heizstab</text></g>
+  <g id="aux" transform="translate(210,140)"><circle r="14" fill="url(#glowG)" class="aux-glow"/><path d="M-11,0 l2.75,-4.5 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,9 l2.75,-9 l2.75,4.5" class="aux"/><text x="-23" y="-12" class="c-lbl" id="l-aux">Heizstab</text></g>
   <g id="vw1" transform="translate(254,140)"><circle r="8.5" class="v-body"/><path id="v-ind" d="" class="v-ind"/><circle r="2" class="v-hub"/><text y="-12" text-anchor="middle" class="c-lbl">VW1</text></g>
   <g filter="url(#sh)"><rect x="222" y="160" width="64" height="80" rx="11" fill="url(#bufG)" class="buf"/></g>
   <rect x="222" y="160" width="64" height="80" rx="11" fill="url(#gloss)"/>
@@ -460,7 +460,8 @@ class HeatpumpDuoCard extends HTMLElement {
     txt("l-roomset", [rs != null ? `Soll ${this._d(rs, 1)} °C` : "", hs != null ? `VL-Soll ${hs.toFixed(0)} °C` : ""].filter(Boolean).join(" · "));
 
     const ev = this._n("evap"), air = this._n("air_inlet");
-    txt("l-comp", comp != null ? `Verdichter ${Math.round(comp)} %` + (aux ? ` · Heizstab ${Math.round(aux)} %` : "") : "");
+    txt("l-comp", comp != null ? `Verdichter ${Math.round(comp)} %` : "");
+    txt("l-aux", aux ? `Heizstab ${Math.round(aux)} %` : "Heizstab");
     txt("l-ref", ev != null ? `Verdampfer ${this._T(ev)}` : "");
     txt("l-air", air != null ? `Luft-Eintritt ${this._T(air)}` : "");
     const cop = power && heat && power > 50 ? heat / power : null;
