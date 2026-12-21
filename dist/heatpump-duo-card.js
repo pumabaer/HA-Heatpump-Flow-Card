@@ -3,7 +3,7 @@
  * https://github.com/pumabaer/ha-heatpump-flow-card
  * MIT License
  */
-const CARD_VERSION = "2026.12.4";
+const CARD_VERSION = "2026.12.5";
 const TAG = "heatpump-duo-card";
 
 /* Standard-Entitätsnamen von EMS-ESP (Buderus/Bosch/Nefit …) – jede lässt sich in der Konfiguration überschreiben */
@@ -383,7 +383,7 @@ text{font-family:var(--primary-font-family,Roboto,sans-serif)}
 .src-val{font-size:8px;font-weight:700;fill:var(--primary-text-color)}
 .e-line{fill:none;stroke:rgba(148,163,184,.4);stroke-width:1.5;stroke-linejoin:round}
 .e-flow{fill:none;stroke:#f59e0b;stroke-width:2.2;stroke-dasharray:2 7;stroke-linecap:round;opacity:0;transition:opacity .5s}
-.e-flow.on{opacity:1;animation:ef .9s linear infinite}
+.e-flow.on{opacity:1;animation:ef var(--ed,2s) linear infinite}
 @keyframes ef{to{stroke-dashoffset:-18}}
 @media (prefers-reduced-motion:reduce){.blades,.pf,.bub circle,.shim path,.e-flow,.pu-rot,.frost,.dot,.tank-glow,.aux-glow{animation:none!important}}
 `;
@@ -486,7 +486,11 @@ class HeatpumpDuoCard extends HTMLElement {
     sc.style.setProperty("--mfg", run ? "#22c55e" : "#94a3b8");
     txt("mode-t", md.t + (run && comp ? ` · ${Math.round(comp)} %` : ""));
     sc.style.setProperty("--fan", run && comp ? `${Math.max(0.35, 2.6 - comp / 40).toFixed(2)}s` : "0s");
-    sc.style.setProperty("--fd", pc0 ? `${Math.max(0.6, 2.2 - pc0 / 40).toFixed(2)}s` : "1.4s");
+    /* Tempo der Punkte in Sekunden pro Takt; flow_speed skaliert alles (0.5 = halb so schnell) */
+    const fs = this._c.flow_speed > 0 ? +this._c.flow_speed : 1;
+    const dur = (v) => `${(v / fs).toFixed(2)}s`;
+    sc.style.setProperty("--fd", dur(pc0 ? Math.max(2.5, 4 - pc0 / 40) : 3));
+    sc.style.setProperty("--ed", dur(2));
 
     const tc1 = this._n("tc1"), tc0 = this._n("tc0"), t0 = this._n("t0");
     const hf = this._n("hc_flow") ?? t0, hr = this._n("hc_return");
@@ -547,7 +551,7 @@ class HeatpumpDuoCard extends HTMLElement {
       const [tr1, tr3, tr4, tr5, tr6, ph1, ta4] = REF_KEYS.map(r), pl1 = r("evap");
       const RP = (id, c) => { const g = $(id); g.style.setProperty("--c", c); g.classList.toggle("on", run); g.classList.toggle("off", !run); };
       RP("r_dis", warm(tr6)); RP("r_liq", warm(tr3)); RP("r_mix", icy(tr4)); RP("r_suc", icy(tr5));
-      $("rk").style.setProperty("--rd", run && comp ? `${Math.max(0.5, 2.4 - comp / 40).toFixed(2)}s` : "1.4s");
+      $("rk").style.setProperty("--rd", dur(run && comp ? Math.max(2.5, 4 - comp / 40) : 3));
       $("r-comp").classList.toggle("on", run);
       $("rk").classList.toggle("stop", !run);
       $("condA").setAttribute("stop-color", warm(tr6 ?? ph1)); $("condB").setAttribute("stop-color", warm(tr3 ?? ph1));

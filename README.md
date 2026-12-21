@@ -66,6 +66,7 @@ tiles:
 | `buffer_volume` | Puffergröße in Litern für die Beschriftung (optional) |
 | `entities` | Entitäten, siehe unten – nur Abweichungen vom EMS-ESP-Standard angeben |
 | `tiles` | Kacheln unter dem Schema: `entity`, `name`, `unit`, `decimals` |
+| `flow_speed` | Tempo der animierten Punkte als Faktor: `0.5` = halb so schnell, `2` = doppelt so schnell (Standard: 1) |
 | `refrigerant` | `false` blendet den Kältekreis aus (Standard: anzeigen, wenn die Fühler vorhanden sind) |
 
 PV, Akku und Netz erscheinen nur, wenn die jeweilige Entität eingetragen ist.
