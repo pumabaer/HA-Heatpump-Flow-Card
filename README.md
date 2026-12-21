@@ -1,6 +1,139 @@
-<img src="images/icon.png" alt="Heatpump Duo Card" width="96" align="right">
-
 # Heatpump Duo Card
+
+<img src="images/icon.png" alt="Heatpump Duo Card" height="80">
+
+**[English](#english) · [Deutsch](#deutsch)**
+
+---
+
+## English
+
+Animated hydraulic schematic for heat pumps with an **outdoor and indoor unit** (e.g. Buderus/Bosch via EMS-ESP).
+Shows the connecting pipes with their sensors, the components of the indoor unit, the hot water tank with heating coil,
+the heating circuit and the refrigerant circuit – with flowing water, a spinning fan and temperature colours.
+
+![Heating](images/heat.png)
+
+| Hot water | Defrost | Off |
+|---|---|---|
+| ![Hot water](images/dhw.png) | ![Defrost](images/defrost.png) | ![Off](images/idle.png) |
+
+Also in light mode:
+
+<img src="images/light.png" width="420" alt="Light mode">
+
+### What the card shows
+
+- **Outdoor unit** with fan (spins faster the harder the compressor modulates), compressor in %, evaporator/TC3, air inlet and live COP.
+- **Connecting pipes** outdoor ↔ indoor with **TC1 (flow)** and **TC0 (return)**.
+- **Indoor unit** with electric heater (glows when running), diverter valve **VW1**, **buffer tank** with T0, primary pump **PC0** and heating circuit pump **PC1**.
+- **Hot water tank** with temperature and target; with an optional second sensor at the bottom, additionally a gradient between both values. The coil glows while charging.
+- **Heating circuit** with flow/return, radiator warm at the top, cold at the bottom, warm air above it; room temperature, room and flow target.
+- **Operating modes**: heating (VW1 → buffer), hot water (VW1 → tank), defrost (outdoor unit iced up, primary circuit runs backwards), off.
+- **PV / battery / grid** (optional) with power flow to the outdoor unit, at the top power, heat, COP and outside temperature, at the bottom freely selectable tiles.
+
+The pipes are routed so that nothing crosses: the hot water return runs back underneath the heating circuit.
+
+Pure SVG + CSS without external libraries, light and dark mode, `prefers-reduced-motion` is respected.
+
+### Installation
+
+**Marketplace / HACS:** add `https://github.com/pumabaer/ha-heatpump-flow-card` as a custom repository (type *Dashboard*) and install it.
+
+**Manual:** copy `dist/heatpump-duo-card.js` to `/config/www/` and add it as a dashboard resource (`/local/heatpump-duo-card.js`, *JavaScript module*).
+
+### Configuration
+
+Without any settings the standard EMS-ESP entities are used. Your own entities override them one by one:
+
+```yaml
+type: custom:heatpump-duo-card
+title: Heat pump
+buffer_volume: 120                        # optional, only for the label
+entities:
+  power: sensor.heatpump_power            # measured power (W or kW)
+  hc_flow: sensor.heating_circuit_flow
+  hc_return: sensor.heating_circuit_return
+  pv: sensor.pv_power
+  battery: sensor.battery_power
+  grid: sensor.grid_power
+tiles:
+  - entity: sensor.hp_cop_heating_today
+    name: COP heating today
+    unit: ""
+    decimals: 2
+  - entity: sensor.hp_energy_today
+    name: Energy today
+```
+
+#### Options
+
+| Option | Meaning |
+|---|---|
+| `title` | Heading (default: "Wärmepumpe") |
+| `buffer_volume` | Buffer size in litres for the label (optional) |
+| `entities` | Entities, see below – only list deviations from the EMS-ESP default |
+| `tiles` | Tiles below the schematic: `entity`, `name`, `unit`, `decimals` |
+| `labels` | `true` shows the names of sensors, pumps and valve (TC1, PC0, VW1 …) and the buffer label (default: off) |
+| `flow_speed` | Speed of the animated dots as a factor: `0.5` = half as fast, `2` = twice as fast (default: 1) |
+| `refrigerant` | `false` hides the refrigerant circuit (default: shown if the sensors exist) |
+
+PV, battery and grid only appear if the respective entity is set.
+Each shows the share that goes into the heat pump (`power`): first from PV, then from the battery, the rest from the grid. This way the sum always matches "Strom" (power), even if the sensors measure the whole house.
+
+#### Icing (optional)
+
+If you have a sensor for the degree of icing (0–100 %, e.g. calculated yourself from evaporator and air temperature), enter it as `icing`.
+The outdoor unit then gets an ice scale next to the fan, the fan frosts over as the value rises and ice crystals appear one by one.
+From 85 % the scale pulses – the next defrost is coming up.
+
+![Icing 20 %, 47 %, 91 % and defrost](images/icing.png)
+
+#### Refrigerant circuit (optional)
+
+If the heat pump provides sensors from the refrigerant circuit (with EMS-ESP e.g. TR1–TR6, PH1, PL1), a separate refrigerant circuit appears below the hydraulic schematic:
+compressor → hot gas (TR6) → condenser (PH1) → liquid (TR3) → expansion valve → evaporator inlet (TR4) → evaporator (PL1) → suction gas (TR5) → compressor.
+In the middle you see superheat (TR5 − PL1), subcooling (PH1 − TR3) and the drain pan (TA4), at the expansion valve the temperature lift (PH1 − PL1).
+The refrigerant circuit appears as soon as at least two of these sensors exist; `refrigerant: false` turns it off.
+
+![Refrigerant circuit](images/refrigerant.png)
+
+#### Entities
+
+| Key | Meaning | EMS-ESP default |
+|---|---|---|
+| `status` | Operating mode as text | `sensor.boiler_compressor_activity` |
+| `power` / `heat_output` | electrical / thermal power | `sensor.boiler_compressor_current_power` / `sensor.boiler_compressor_power_output` |
+| `compressor` | Compressor speed % | `sensor.boiler_compressor_speed` |
+| `pump_primary` | Primary pump PC0 (% or on/off) | `sensor.boiler_circulation_pump_speed` |
+| `pump_hc` | Heating circuit pump PC1 | `binary_sensor.boiler_pc1` |
+| `valve_dhw` | Diverter valve VW1 on hot water | `binary_sensor.boiler_dhw_3_way_valve_active` |
+| `tc1` / `tc0` | Flow after the electric heater (indoor unit) / return to the outdoor unit | `sensor.boiler_heat_carrier_forward_tc1` / `sensor.boiler_heat_carrier_return_tc0` |
+| `tc3` / `evap` | Flow from the outdoor unit (condenser) / evaporator | `sensor.boiler_condenser_temperature_tc3` / `sensor.boiler_low_pressure_side_temperature_pl1` |
+| `t0` | Flow at buffer / low loss header | `sensor.boiler_current_flow_temperature` |
+| `hc_flow` / `hc_return` / `hc_target` | Heating circuit flow/return (pipe-mounted sensor, optional), flow target | `sensor.boiler_current_flow_temperature` / – / `number.boiler_selected_flow_temperature` |
+| `dhw_temp` / `dhw_temp_bottom` / `dhw_target` | Tank (top) / tank bottom (optional) / target | `sensor.boiler_dhw_current_intern_temperature` / – / `number.boiler_dhw_selected_temperature` |
+| `room_temp` / `room_target` | Room temperature / target | `sensor.thermostat_hc1_current_room_temperature` / `number.thermostat_hc1_selected_room_temperature` |
+| `outside` / `air_inlet` | Outside temperature / air inlet | `sensor.boiler_outside_temperature` / `sensor.boiler_air_inlet_temperature_tl2` |
+| `aux_heater` | Electric heater % | `sensor.boiler_aux_heater_level` |
+| `tr6` / `tr3` | Hot gas after compressor / liquid refrigerant after condenser | `sensor.boiler_compressor_outlet_temperature_tr6` / `sensor.boiler_refrigerant_temperature_liquid_side_condenser_output_tr3` |
+| `tr4` / `tr5` | Evaporator inlet / suction gas before compressor | `sensor.boiler_evaporator_inlet_temperature_tr4` / `sensor.boiler_compressor_inlet_temperature_tr5` |
+| `tr1` / `ph1` / `ta4` | Compressor temperature / high pressure (saturation) / drain pan | `sensor.boiler_compressor_temperature_tr1` / `sensor.boiler_high_pressure_side_temperature_ph1` / `sensor.boiler_drain_pan_temp_ta4` |
+| `icing` | Degree of icing of the outdoor unit in % (0–100, optional) | – |
+| `pv` / `battery` / `grid` | Power of the energy sources | – |
+
+Tapping the schematic opens the status, tapping a tile opens the respective entity.
+
+### Thanks
+
+A big thank you to **[Sturmi77](https://github.com/Sturmi77)** for the
+[Heatpump Hydraulic Card](https://github.com/Sturmi77/heatpump-hydraulic-card). It was the template and inspiration for this card –
+especially the mapping of the EMS-ESP entities took a lot of effort there. If you need the full hydraulics with all variants
+(buffer, multiple heating circuits, brine, many manufacturer presets), the original is the right choice.
+
+---
+
+## Deutsch
 
 Animiertes Hydraulikschema für Wärmepumpen mit **Außen- und Inneneinheit** (z. B. Buderus/Bosch über EMS-ESP).
 Zeigt die Verbindungsleitungen mit ihren Fühlern, die Bauteile der Inneneinheit, den Warmwasserspeicher mit Heizwendel,
@@ -16,7 +149,7 @@ Auch im hellen Design:
 
 <img src="images/light.png" width="420" alt="Helles Design">
 
-## Was die Karte zeigt
+### Was die Karte zeigt
 
 - **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in %, Verdampfer/TC3, Luft-Eintritt und COP live.
 - **Verbindungsleitungen** außen ↔ innen mit **TC1 (Vorlauf)** und **TC0 (Rücklauf)**.
@@ -30,13 +163,13 @@ Die Leitungen sind so geführt, dass sich nichts kreuzt: Der Warmwasser-Rücklau
 
 Reines SVG + CSS ohne externe Bibliotheken, Hell- und Dunkelmodus, `prefers-reduced-motion` wird beachtet.
 
-## Installation
+### Installation
 
 **Marketplace / HACS:** `https://github.com/pumabaer/ha-heatpump-flow-card` als benutzerdefiniertes Repository (Typ *Dashboard*) hinzufügen und installieren.
 
 **Manuell:** `dist/heatpump-duo-card.js` nach `/config/www/` kopieren und als Dashboard-Ressource (`/local/heatpump-duo-card.js`, *JavaScript-Modul*) eintragen.
 
-## Konfiguration
+### Konfiguration
 
 Ohne Angaben werden die Standard-Entitäten von EMS-ESP verwendet. Eigene Entitäten überschreiben sie einzeln:
 
@@ -60,7 +193,7 @@ tiles:
     name: Strom heute
 ```
 
-### Optionen
+#### Optionen
 
 | Option | Bedeutung |
 |---|---|
@@ -75,7 +208,7 @@ tiles:
 PV, Akku und Netz erscheinen nur, wenn die jeweilige Entität eingetragen ist.
 Angezeigt wird jeweils der Anteil, der in die Wärmepumpe geht (`power`): zuerst aus PV, dann aus dem Akku, der Rest aus dem Netz. So passt die Summe immer zu „Strom“, auch wenn die Sensoren das ganze Haus messen.
 
-### Vereisung (optional)
+#### Vereisung (optional)
 
 Wer einen Sensor für den Vereisungsgrad hat (0–100 %, z. B. selbst berechnet aus Verdampfer- und Lufttemperatur), trägt ihn als `icing` ein.
 Dann bekommt die Außeneinheit eine Eis-Skala neben dem Lüfter, der Lüfter beschlägt mit steigendem Wert und es erscheinen nach und nach Eiskristalle.
@@ -83,7 +216,7 @@ Ab 85 % pulsiert die Skala – die nächste Abtauung steht an.
 
 ![Vereisung 20 %, 47 %, 91 % und Abtauen](images/icing.png)
 
-### Kältekreis (optional)
+#### Kältekreis (optional)
 
 Liefert die Wärmepumpe Fühler aus dem Kältekreis (bei EMS-ESP z. B. TR1–TR6, PH1, PL1), erscheint unter dem Hydraulikschema ein eigener Kältekreis:
 Verdichter → Heißgas (TR6) → Verflüssiger (PH1) → flüssig (TR3) → Expansionsventil → Eintritt Verdampfer (TR4) → Verdampfer (PL1) → Sauggas (TR5) → Verdichter.
@@ -92,7 +225,7 @@ Der Kältekreis erscheint, sobald mindestens zwei dieser Fühler vorhanden sind;
 
 ![Kältekreis](images/refrigerant.png)
 
-### Entitäten
+#### Entitäten
 
 | Schlüssel | Bedeutung | EMS-ESP-Standard |
 |---|---|---|
@@ -118,7 +251,7 @@ Der Kältekreis erscheint, sobald mindestens zwei dieser Fühler vorhanden sind;
 
 Tippen auf das Schema öffnet den Status, Tippen auf eine Kachel die jeweilige Entität.
 
-## Danke
+### Danke
 
 Ein großes Dankeschön an **[Sturmi77](https://github.com/Sturmi77)** für die
 [Heatpump Hydraulic Card](https://github.com/Sturmi77/heatpump-hydraulic-card). Sie war die Vorlage und Inspiration für diese Karte –
