@@ -12,6 +12,7 @@ const PRESET = {
   power: "sensor.boiler_compressor_current_power",
   heat_output: "sensor.boiler_compressor_power_output",
   compressor: "sensor.boiler_compressor_speed",
+  compressor_target: "sensor.boiler_compressor_target_speed",
   pump_primary: "sensor.boiler_circulation_pump_speed",     // PC0
   pump_hc: "binary_sensor.boiler_pc1",                       // PC1
   valve_dhw: "binary_sensor.boiler_dhw_3_way_valve_active",  // VW1
@@ -164,6 +165,12 @@ function schematic(keys) {
         <rect x="138" y="218" width="6" height="0" rx="3" class="ig-fill" id="ig-fill"/>
         <text x="141" y="228" text-anchor="middle" class="ig-val" id="ig-val"></text></g>
     </g>
+    <g id="cg" class="cg"><text x="23" y="142" text-anchor="middle" class="ig-lbl">VERD.</text>
+      <rect x="20" y="146" width="6" height="72" rx="3" class="ig-track"/>
+      <rect x="20" y="218" width="6" height="0" rx="3" class="cg-fill" id="cg-fill"/>
+      <path d="M16,0 l-3.5,-2.6 v5.2z M30,0 l3.5,-2.6 v5.2z" class="cg-tgt" id="cg-tgt"/>
+      <text x="23" y="228" text-anchor="middle" class="ig-val" id="cg-val"></text>
+      <text x="23" y="235" text-anchor="middle" class="cg-sub" id="cg-sub"></text></g>
     <g class="frost"><rect x="12" y="96" width="140" height="220" rx="12" class="frost-b"/>
       ${[[50, 150, 1], [112, 160, .8], [82, 196, 1.3], [44, 220, .7], [120, 214, .9]].map(([x, y, s]) => `<g transform="translate(${x},${y}) scale(${s})" class="flake">${[0, 60, 120].map((a) => `<line x1="0" y1="-9" x2="0" y2="9" transform="rotate(${a})"/>`).join("")}</g>`).join("")}</g>
     <text x="82" y="250" text-anchor="middle" class="u-sub" id="l-comp"></text>
@@ -332,6 +339,10 @@ text{font-family:var(--primary-font-family,Roboto,sans-serif)}
 .ig-track{fill:rgba(120,113,108,.25)}
 .ig-fill{fill:var(--igc,#38bdf8);transition:y 1.2s,height 1.2s,fill 1.2s}
 .ig-val{font-size:6.5px;font-weight:700;fill:#292524}
+.cg{display:none;pointer-events:none}.has-cg .cg{display:inline}
+.cg-fill{fill:var(--cgc,#f59e0b);transition:y 1.2s,height 1.2s,fill 1.2s}
+.cg-tgt{fill:#57534e;display:none;transition:transform 1.2s}.has-cgt .cg-tgt{display:inline}
+.cg-sub{font-size:5.5px;font-weight:600;fill:#57534e;display:none}.has-cgt .cg-sub{display:inline}
 .ice-high .ig-fill{animation:fp 1.6s ease-in-out infinite}
 .defrost .ice-fan,.defrost .iflake{opacity:0}
 @keyframes fp{50%{opacity:.65}}
@@ -473,7 +484,7 @@ class HeatpumpDuoCard extends HTMLElement {
     const sc = $("sc");
     const ice = this._n("icing");
     const icef = ice == null ? 0 : Math.max(0, Math.min(1, ice / 100));
-    sc.className = [this._c.labels && "labels", rev && "defrost", !run && "stop", toD && "dhwmode", pc1on && "hcon", aux > 0 && "auxon", ice != null && "has-ice", icef >= 0.85 && !rev && "ice-high"].filter(Boolean).join(" ");
+    sc.className = [this._c.labels && "labels", rev && "defrost", !run && "stop", toD && "dhwmode", pc1on && "hcon", aux > 0 && "auxon", ice != null && "has-ice", icef >= 0.85 && !rev && "ice-high", comp != null && "has-cg", comp != null && this._n("compressor_target") != null && "has-cgt"].filter(Boolean).join(" ");
     if (ice != null) {
       sc.style.setProperty("--ice", (icef * 0.9).toFixed(2));
       sc.style.setProperty("--igc", icef < 0.5 ? "#7dd3fc" : icef < 0.85 ? "#38bdf8" : "#0284c7");
@@ -481,6 +492,15 @@ class HeatpumpDuoCard extends HTMLElement {
       f.setAttribute("height", h); f.setAttribute("y", (218 - h).toFixed(1));
       txt("ig-val", `${Math.round(ice)} %`);
       this.shadowRoot.querySelectorAll(".iflake").forEach((el) => el.classList.toggle("on", ice >= +el.dataset.t));
+    }
+    if (comp != null) {
+      const cl = (v) => Math.max(0, Math.min(1, v / 100));
+      const cf = cl(comp), h = (72 * cf).toFixed(1), f = $("cg-fill");
+      f.setAttribute("height", h); f.setAttribute("y", (218 - h).toFixed(1));
+      sc.style.setProperty("--cgc", cf < 0.4 ? "#fbbf24" : cf < 0.75 ? "#f59e0b" : "#ea580c");
+      txt("cg-val", `${Math.round(comp)} %`);
+      const tg = this._n("compressor_target");
+      if (tg != null) { $("cg-tgt").setAttribute("transform", `translate(0,${(218 - 72 * cl(tg)).toFixed(1)})`); txt("cg-sub", `Soll ${Math.round(tg)}`); }
     }
     const md = MODES[m];
     const me = $("mode");
@@ -605,7 +625,7 @@ const ED_TXT = {
     title: "Titel", buffer_volume: "Puffergröße (l)", labels: "Namen anzeigen (TC1, PC0, VW1 …)", refrigerant: "Kältekreis anzeigen",
     flow_speed: "Tempo der Punkte", tiles: "Kacheln unter dem Schema", entity: "Entität", name: "Name", unit: "Einheit", decimals: "Nachkommastellen",
     g_general: "Allgemein", g_odu: "Außeneinheit & Leistung", g_hyd: "Hydraulik", g_hc: "Heizkreis & Räume", g_dhw: "Warmwasser", g_ref: "Kältekreis", g_energy: "PV, Akku, Netz",
-    status: "Betriebsart", power: "Strom (elektrische Leistung)", heat_output: "Wärme (thermische Leistung)", compressor: "Verdichterdrehzahl %", outside: "Außentemperatur",
+    status: "Betriebsart", power: "Strom (elektrische Leistung)", heat_output: "Wärme (thermische Leistung)", compressor: "Verdichterdrehzahl %", compressor_target: "Verdichter-Solldrehzahl %", outside: "Außentemperatur",
     air_inlet: "Luft-Eintritt", icing: "Vereisung % (optional)", evap: "Verdampfer (PL1)", aux_heater: "Heizstab %",
     pump_primary: "Primärpumpe PC0", pump_hc: "Heizkreispumpe PC1", valve_dhw: "Umschaltventil VW1 (Warmwasser)",
     tc3: "Vorlauf von der Außeneinheit (TC3)", tc1: "Vorlauf nach Heizstab (TC1)", tc0: "Rücklauf zur Außeneinheit (TC0)", t0: "Pufferausgang (T0)",
@@ -619,7 +639,7 @@ const ED_TXT = {
     title: "Title", buffer_volume: "Buffer size (l)", labels: "Show names (TC1, PC0, VW1 …)", refrigerant: "Show refrigerant circuit",
     flow_speed: "Dot speed", tiles: "Tiles below the schematic", entity: "Entity", name: "Name", unit: "Unit", decimals: "Decimals",
     g_general: "General", g_odu: "Outdoor unit & power", g_hyd: "Hydraulics", g_hc: "Heating circuit & rooms", g_dhw: "Hot water", g_ref: "Refrigerant circuit", g_energy: "PV, battery, grid",
-    status: "Operating mode", power: "Power (electrical)", heat_output: "Heat (thermal output)", compressor: "Compressor speed %", outside: "Outside temperature",
+    status: "Operating mode", power: "Power (electrical)", heat_output: "Heat (thermal output)", compressor: "Compressor speed %", compressor_target: "Compressor target speed %", outside: "Outside temperature",
     air_inlet: "Air inlet", icing: "Icing % (optional)", evap: "Evaporator (PL1)", aux_heater: "Electric heater %",
     pump_primary: "Primary pump PC0", pump_hc: "Heating circuit pump PC1", valve_dhw: "Diverter valve VW1 (hot water)",
     tc3: "Flow from outdoor unit (TC3)", tc1: "Flow after heater (TC1)", tc0: "Return to outdoor unit (TC0)", t0: "Buffer outlet (T0)",
@@ -631,7 +651,7 @@ const ED_TXT = {
   },
 };
 const ED_GROUPS = [
-  ["g_odu", "mdi:heat-pump-outline", ["status", "power", "heat_output", "compressor", "outside", "air_inlet", "icing", "aux_heater"]],
+  ["g_odu", "mdi:heat-pump-outline", ["status", "power", "heat_output", "compressor", "compressor_target", "outside", "air_inlet", "icing", "aux_heater"]],
   ["g_hyd", "mdi:pipe", ["pump_primary", "valve_dhw", "tc3", "tc1", "tc0", "t0"]],
   ["g_hc", "mdi:radiator", ["pump_hc", "hc_flow", "hc_return", "hc_target", "room_temp", "room_target"]],
   ["g_dhw", "mdi:water-boiler", ["dhw_temp", "dhw_temp_bottom", "dhw_target"]],
