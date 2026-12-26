@@ -24,7 +24,7 @@ Also in light mode:
 
 ### What the card shows
 
-- **Outdoor unit** with fan (spins faster the harder the compressor modulates), compressor in % as a bar on the left (like the icing bar), evaporator, air inlet and live COP.
+- **Outdoor unit** with fan (spins faster the harder the compressor modulates), compressor in % as a bar on the left (like the icing bar, with a marker for the target speed), evaporator, air inlet and live COP.
 - **Connecting pipes** outdoor ↔ indoor with **TC3 (flow from the outdoor unit)** and **TC0 (return)**; **TC1** sits after the electric heater, right before VW1.
 - **Indoor unit** with electric heater (glows when running), diverter valve **VW1**, **buffer tank** with T0, primary pump **PC0** and heating circuit pump **PC1**.
 - **Hot water tank** with temperature and target; with an optional second sensor at the bottom, additionally a gradient between both values. The coil glows while charging.
@@ -107,6 +107,7 @@ The refrigerant circuit appears as soon as at least two of these sensors exist; 
 | `status` | Operating mode as text | `sensor.boiler_compressor_activity` |
 | `power` / `heat_output` | electrical / thermal power | `sensor.boiler_compressor_current_power` / `sensor.boiler_compressor_power_output` |
 | `compressor` | Compressor speed % | `sensor.boiler_compressor_speed` |
+| `compressor_target` | Compressor target speed % (marker on the bar) | `sensor.boiler_compressor_target_speed` |
 | `pump_primary` | Primary pump PC0 (% or on/off) | `sensor.boiler_circulation_pump_speed` |
 | `pump_hc` | Heating circuit pump PC1 | `binary_sensor.boiler_pc1` |
 | `valve_dhw` | Diverter valve VW1 on hot water | `binary_sensor.boiler_dhw_3_way_valve_active` |
@@ -163,7 +164,7 @@ Auch im hellen Design:
 
 ### Was die Karte zeigt
 
-- **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in % als Balken links (wie der Eis-Balken), Verdampfer, Luft-Eintritt und COP live.
+- **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in % als Balken links (wie der Eis-Balken, mit Markierung für die Solldrehzahl), Verdampfer, Luft-Eintritt und COP live.
 - **Verbindungsleitungen** außen ↔ innen mit **TC3 (Vorlauf von der Außeneinheit)** und **TC0 (Rücklauf)**; **TC1** sitzt hinter dem Heizstab, direkt vor VW1.
 - **Inneneinheit** mit Heizstab (glüht, wenn er läuft), Umschaltventil **VW1**, **Pufferspeicher** mit T0, Primärpumpe **PC0** und Heizkreispumpe **PC1**.
 - **Warmwasserspeicher** mit Temperatur und Soll; mit optionalem zweiten Fühler unten zusätzlich ein Farbverlauf zwischen beiden Werten. Beim Laden glüht die Wendel.
@@ -246,6 +247,7 @@ Der Kältekreis erscheint, sobald mindestens zwei dieser Fühler vorhanden sind;
 | `status` | Betriebsart als Text | `sensor.boiler_compressor_activity` |
 | `power` / `heat_output` | elektrische / thermische Leistung | `sensor.boiler_compressor_current_power` / `sensor.boiler_compressor_power_output` |
 | `compressor` | Verdichterdrehzahl % | `sensor.boiler_compressor_speed` |
+| `compressor_target` | Verdichter-Solldrehzahl % (Markierung am Balken) | `sensor.boiler_compressor_target_speed` |
 | `pump_primary` | Primärpumpe PC0 (% oder an/aus) | `sensor.boiler_circulation_pump_speed` |
 | `pump_hc` | Heizkreispumpe PC1 | `binary_sensor.boiler_pc1` |
 | `valve_dhw` | Umschaltventil VW1 auf Warmwasser | `binary_sensor.boiler_dhw_3_way_valve_active` |
