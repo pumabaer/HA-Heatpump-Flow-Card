@@ -24,7 +24,7 @@ Also in light mode:
 
 ### What the card shows
 
-- **Outdoor unit** with fan (spins faster the harder the compressor modulates), compressor in %, evaporator, air inlet and live COP.
+- **Outdoor unit** with fan (spins faster the harder the compressor modulates), compressor in % as a bar on the left (like the icing bar), evaporator, air inlet and live COP.
 - **Connecting pipes** outdoor ↔ indoor with **TC3 (flow from the outdoor unit)** and **TC0 (return)**; **TC1** sits after the electric heater, right before VW1.
 - **Indoor unit** with electric heater (glows when running), diverter valve **VW1**, **buffer tank** with T0, primary pump **PC0** and heating circuit pump **PC1**.
 - **Hot water tank** with temperature and target; with an optional second sensor at the bottom, additionally a gradient between both values. The coil glows while charging.
@@ -163,7 +163,7 @@ Auch im hellen Design:
 
 ### Was die Karte zeigt
 
-- **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in %, Verdampfer, Luft-Eintritt und COP live.
+- **Außeneinheit** mit Lüfter (dreht schneller, je stärker der Verdichter moduliert), Verdichter in % als Balken links (wie der Eis-Balken), Verdampfer, Luft-Eintritt und COP live.
 - **Verbindungsleitungen** außen ↔ innen mit **TC3 (Vorlauf von der Außeneinheit)** und **TC0 (Rücklauf)**; **TC1** sitzt hinter dem Heizstab, direkt vor VW1.
 - **Inneneinheit** mit Heizstab (glüht, wenn er läuft), Umschaltventil **VW1**, **Pufferspeicher** mit T0, Primärpumpe **PC0** und Heizkreispumpe **PC1**.
 - **Warmwasserspeicher** mit Temperatur und Soll; mit optionalem zweiten Fühler unten zusätzlich ein Farbverlauf zwischen beiden Werten. Beim Laden glüht die Wendel.
