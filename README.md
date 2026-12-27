@@ -38,9 +38,14 @@ Pure SVG + CSS without external libraries, light and dark mode, `prefers-reduced
 
 ### Installation
 
-**Marketplace / HACS:** add `https://github.com/pumabaer/ha-heatpump-flow-card` as a custom repository (type *Dashboard*) and install it.
+<!-- ha-marketplace:exclude-start -->
+[![Open in your Home Assistant's Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=pumabaer&repository=HA-Heatpump-Flow-Card&category=plugin)
+
+**Marketplace / HACS:** use the button above, or add `https://github.com/pumabaer/ha-heatpump-flow-card` as a custom repository (type *Dashboard*) and install it.
+As long as the card is not in the catalogue, the Marketplace needs a connection to GitHub.
 
 **Manual:** copy `dist/heatpump-duo-card.js` to `/config/www/` and add it as a dashboard resource (`/local/heatpump-duo-card.js`, *JavaScript module*).
+<!-- ha-marketplace:exclude-end -->
 
 ### Configuration
 
@@ -178,9 +183,14 @@ Reines SVG + CSS ohne externe Bibliotheken, Hell- und Dunkelmodus, `prefers-redu
 
 ### Installation
 
-**Marketplace / HACS:** `https://github.com/pumabaer/ha-heatpump-flow-card` als benutzerdefiniertes Repository (Typ *Dashboard*) hinzufügen und installieren.
+<!-- ha-marketplace:exclude-start -->
+[![Im Marketplace deines Home Assistant öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=pumabaer&repository=HA-Heatpump-Flow-Card&category=plugin)
+
+**Marketplace / HACS:** über den Knopf oben, oder `https://github.com/pumabaer/ha-heatpump-flow-card` als benutzerdefiniertes Repository (Typ *Dashboard*) hinzufügen und installieren.
+Solange die Karte nicht im Katalog steht, braucht der Marketplace eine Verbindung zu GitHub.
 
 **Manuell:** `dist/heatpump-duo-card.js` nach `/config/www/` kopieren und als Dashboard-Ressource (`/local/heatpump-duo-card.js`, *JavaScript-Modul*) eintragen.
+<!-- ha-marketplace:exclude-end -->
 
 ### Konfiguration
 
