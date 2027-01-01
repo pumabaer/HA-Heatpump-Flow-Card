@@ -3,7 +3,7 @@
  * https://github.com/pumabaer/ha-heatpump-flow-card
  * MIT License
  */
-const CARD_VERSION = "2026.12.9";
+const CARD_VERSION = "2027.1.0";
 const TAG = "heatpump-duo-card";
 
 /* Alte Version im Browser? Vergleicht die eigene Version mit der, die der Marketplace installiert hat (dessen Update-Entität).
