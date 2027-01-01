@@ -132,6 +132,8 @@ The refrigerant circuit appears as soon as at least two of these sensors exist; 
 
 Tapping the schematic opens the status, tapping a tile opens the respective entity.
 
+After an update, the browser often keeps the old version. If the card was installed via the Marketplace, administrators then see a hint on the card with both versions and a reload button.
+
 ### Versions
 
 Version numbers follow the Home Assistant scheme **year.month.patch**, e.g. `2026.12.0`
@@ -276,6 +278,8 @@ Der Kältekreis erscheint, sobald mindestens zwei dieser Fühler vorhanden sind;
 | `pv` / `battery` / `grid` | Leistungen der Stromquellen | – |
 
 Tippen auf das Schema öffnet den Status, Tippen auf eine Kachel die jeweilige Entität.
+
+Nach einem Update behält der Browser oft noch die alte Version. Ist die Karte über den Marketplace installiert, sehen Administratoren dann einen Hinweis auf der Karte mit beiden Versionen und einem Knopf zum Neuladen.
 
 ### Versionen
 

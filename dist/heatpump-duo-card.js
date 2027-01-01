@@ -6,6 +6,20 @@
 const CARD_VERSION = "2026.12.9";
 const TAG = "heatpump-duo-card";
 
+/* Alte Version im Browser? Vergleicht die eigene Version mit der, die der Marketplace installiert hat (dessen Update-Entität).
+   Nur für die über den Marketplace geladene Datei; eine Testkopie unter /local/ hat ihre eigene Version. */
+const SCRIPT_URL = (() => { try { return performance.getEntriesByType("resource").map((r) => r.name).find((n) => /heatpump-duo-card[^/?]*\.js/.test(n)) || ""; } catch (e) { return ""; } })();
+const FROM_STORE = /\/(hacsfiles|community)\/HA-Heatpump-Flow-Card\//i.test(SCRIPT_URL);
+const RELEASES = /github\.com\/pumabaer\/ha-heatpump-flow-card\/releases/i;
+let updateId;
+const staleVersion = (h) => {
+  if (!FROM_STORE || !h?.user?.is_admin || !h.states) return null;
+  if (updateId === undefined) updateId = Object.keys(h.states).find((k) => k.startsWith("update.") && RELEASES.test(String(h.states[k].attributes?.release_url || ""))) || null;
+  const v = updateId && h.states[updateId]?.attributes?.installed_version;
+  const inst = v ? String(v).trim().replace(/^v/i, "") : null;
+  return inst && inst !== CARD_VERSION ? inst : null;
+};
+
 /* Standard-Entitätsnamen von EMS-ESP (Buderus/Bosch/Nefit …) – jede lässt sich in der Konfiguration überschreiben */
 const PRESET = {
   status: "sensor.boiler_compressor_activity",
@@ -264,6 +278,9 @@ function refrigerant() {
 const CSS = `
 :host{--hp-idu-top:rgba(148,163,184,.16);--hp-idu-bot:rgba(148,163,184,.07)}
 ha-card{overflow:hidden;padding:14px 14px 12px;color:var(--primary-text-color)}
+.stale{display:none;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px;border-radius:10px;font-size:12px;line-height:1.35;background:rgba(245,158,11,.15);color:var(--primary-text-color)}
+.stale.on{display:flex}.stale span{flex:1}
+.stale button{flex:none;border:0;border-radius:8px;padding:6px 10px;font:inherit;font-weight:600;cursor:pointer;background:#f59e0b;color:#1c1917}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px}
 .title{font-size:1.2rem;font-weight:600;letter-spacing:.1px}
 .mode{display:flex;align-items:center;gap:7px;font-size:.85rem;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--mbg);color:var(--mfg);white-space:nowrap;transition:background .6s,color .6s}
@@ -438,6 +455,7 @@ class HeatpumpDuoCard extends HTMLElement {
     const chip = (id, icon, label, color) => `<div class="chip" data-k="${id}" style="--ic:${color}"><div class="v"><svg viewBox="0 0 24 24">${CHIP_ICON[icon]}</svg><span id="c-${id}">–</span></div><div class="k">${label}</div></div>`;
     const tiles = this._c.tiles || [];
     this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card>
+      <div class="stale" id="stale"><span id="stale-t"></span><button id="stale-b"></button></div>
       <div class="head"><div class="title">${esc(this._c.title ?? "Wärmepumpe")}</div><div class="mode" id="mode"><span class="dot"></span><span id="mode-t"></span></div></div>
       <div class="chips">
         ${chip("power", "power", "Strom", "#f59e0b")}
@@ -450,6 +468,7 @@ class HeatpumpDuoCard extends HTMLElement {
       ${tiles.length ? `<div class="tiles">${tiles.map((t, i) => `<div class="chip" data-t="${i}"><div class="v" id="t${i}">–</div><div class="k">${esc(t.name ?? t.entity)}</div></div>`).join("")}</div>` : ""}
     </ha-card>`;
     const root = this.shadowRoot;
+    root.getElementById("stale-b").addEventListener("click", () => location.reload());
     root.getElementById("sc").addEventListener("click", () => this._more(e.status));
     root.getElementById("rk")?.addEventListener("click", () => this._more(e.tr6 || e.compressor));
     root.querySelectorAll(".chip[data-k]").forEach((el) => el.addEventListener("click", () => this._more(e[el.dataset.k === "cop" ? "power" : el.dataset.k])));
@@ -468,6 +487,12 @@ class HeatpumpDuoCard extends HTMLElement {
     if (!this._b) this._build();
     const $ = (i) => this.shadowRoot.getElementById(i);
     const txt = (i, v) => { const el = $(i); if (el && el.textContent !== v) el.textContent = v; };
+    const old = staleVersion(this._h), de = (this._h.language || "de").startsWith("de");
+    $("stale").classList.toggle("on", !!old);
+    if (old) {
+      txt("stale-t", de ? `Installiert ist ${old}, der Browser nutzt noch ${CARD_VERSION}. Seite neu laden (in der App: Frontend-Cache leeren).` : `${old} is installed, the browser still runs ${CARD_VERSION}. Reload the page (in the app: clear the frontend cache).`);
+      txt("stale-b", de ? "Neu laden" : "Reload");
+    }
     const m = this._mode();
     const comp = this._n("compressor"), pc0 = this._n("pump_primary");
     const power = this._n("power"), heat = this._n("heat_output");
